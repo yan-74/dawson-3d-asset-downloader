@@ -16,4 +16,20 @@ router.get("/", async (req, res) => {
   }
 });
 
+router.get("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const filters = [["id", "is", parseInt(id)]];
+
+    const projects = await sgRequest("/entity/projects/_search", {
+      filters,
+      fields: ["id", "name"],
+    });
+
+    res.json(projects);
+  } catch (error) {
+    res.status(500).json({ error: "Failed to fetch projects" });
+  }
+});
+
 export default router;
