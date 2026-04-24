@@ -1,6 +1,7 @@
 import express from 'express'
 import projectsRouter from './routes/projects.mjs'
 import versionsRouter from './routes/versions.mjs'
+import attachmentsRouter from './routes/attachments.mjs'
 
 const app = express()
 
@@ -12,6 +13,7 @@ app.get('/', (req, res) => {
 
 app.use('/projects', projectsRouter)
 app.use('/versions', versionsRouter)
+app.use('/attachments', attachmentsRouter)
 
 app.listen(3000, () => {
   console.log('Server is running on http://localhost:3000')
