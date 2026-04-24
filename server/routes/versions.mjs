@@ -10,7 +10,7 @@ router.get("/:projectId", async (req, res) => {
 
     const versions = await sgRequest("/entity/versions/_search", {
       filters,
-      fields: ["code", "sg_uploaded_movie", "entity", "sg_task"],
+      fields: ["code", "sg_uploaded_movie", "entity", "sg_task", "user"],
       page: {"size":500, "number":1},
       sort: ["code"]
     });
@@ -27,7 +27,8 @@ router.get("/:projectId", async (req, res) => {
             attachmentId: version.attributes.sg_uploaded_movie.id,
             //show which asset/task version belongs to, if any
             entity: version.relationships.entity.data?.name ?? null,
-            task: version.relationships.sg_task.data?.name ?? null
+            task: version.relationships.sg_task.data?.name ?? null,
+            student: version.relationships.user.data?.name ?? null
         }));
 
     res.json({count: output.length, data: output});
