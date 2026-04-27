@@ -6,6 +6,15 @@ function App() {
   const [token, setToken] = useState();
   const [errorMessage, setError] = useState();
 
+  return (
+    <section>
+      {token && 
+        <AuthenticateAutodesk setToken={setToken} setError={setError}/>}
+    </section>
+  );
+}
+
+function AuthenticateAutodesk({ setToken, setError }) {
   const authenticate = async (formData) => {
     axios
       .post(
@@ -23,13 +32,16 @@ function App() {
         },
       )
       .then(function (response) {
+        //reset error
+        setError(undefined)
         setToken(response.access_token);
         // TODO: Remove
         console.log(response);
       })
       .catch(function (error) {
-        // TODO: Remove
-        console.log(error);
+        // Resets token
+        setToken(undefined);
+        setError(error);
       });
   };
 
@@ -47,6 +59,6 @@ function App() {
   );
 }
 
-function fetchFromAutodesk({ token }) {}
+function FetchFromAutodesk({ token }) {}
 
 export default App;
