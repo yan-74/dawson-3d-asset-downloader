@@ -4,8 +4,10 @@ import { sgRequest } from "../utils/apiClient.mjs";
 const router = express.Router();
 
 router.get("/", async (req, res) => {
+  const token = req.headers.authorization;
+
   try {
-    const projects = await sgRequest("/entity/projects/_search", {
+    const projects = await sgRequest(token, "/entity/projects/_search", {
       filters: [],
       fields: ["id", "name"],
     });
