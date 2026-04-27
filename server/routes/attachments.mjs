@@ -7,6 +7,7 @@ const router = express.Router();
 const token = "";
 
 // code referenced: https://stackoverflow.com/questions/71534322/http-stream-using-axios-node-js
+// https://dev.to/devin-rosario/how-to-nodejs-send-file-from-server-to-client-quickly-4267#:~:text=Can%20I%20stream%20a%20file,%23%23%20Additional%20Frequently%20Asked%20Questions
 
 // Usage from frontend: GET /attachments/download?url=<file_url>&filename=<name>
 router.get('/download', async (req, res) => {
