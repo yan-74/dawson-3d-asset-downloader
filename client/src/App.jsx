@@ -1,47 +1,52 @@
-import { useState } from 'react'
+import { useState } from "react";
 // import './App.css'
-import axios from 'axios';
+import axios from "axios";
 
 function App() {
-  const [token, setToken] = useState()
-
+  const [token, setToken] = useState();
+  const [errorMessage, setError] = useState();
 
   const authenticate = async (formData) => {
-    axios.post("https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token", 
-      {
-        username: formData.get("username"),
-        password: formData.get("password"),
-        grant_type: "password"
-      },
-      {
-        headers:{
-          "Content-Type": 'application/x-www-form-urlencoded',
-          "Accept": 'application/json'
-        }
-      }
-    ).then(function (response) {
-      setToken(response.access_token)
-      // TODO: Remove
-      console.log(response);
-    })
-    .catch(function (error) {
-      // TODO: Remove
-      console.log(error);
-    });
-  }
+    axios
+      .post(
+        "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
+        {
+          username: formData.get("username"),
+          password: formData.get("password"),
+          grant_type: "password",
+        },
+        {
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            Accept: "application/json",
+          },
+        },
+      )
+      .then(function (response) {
+        setToken(response.access_token);
+        // TODO: Remove
+        console.log(response);
+      })
+      .catch(function (error) {
+        // TODO: Remove
+        console.log(error);
+      });
+  };
 
   return (
     <section>
       <h1>Authenticate to autodesk</h1>
-      <form action={authenticate} method='POST'>
+      <form action={authenticate} method="POST">
         <label htmlFor="username">Input username:</label>
-        <input name='username' id='username'></input>
+        <input name="username" id="username"></input>
         <label htmlFor="password">Input password:</label>
-        <input name='password' id='password'></input>
-        <button type='submit'>submit</button>
+        <input name="password" id="password"></input>
+        <button type="submit">submit</button>
       </form>
     </section>
   );
 }
 
-export default App
+function fetchFromAutodesk({ token }) {}
+
+export default App;
