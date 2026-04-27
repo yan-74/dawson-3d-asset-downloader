@@ -1,7 +1,44 @@
 import express from "express";
+import axios from "axios";
+import { pipeline } from "node:stream/promises";
 import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
+const token = "";
+
+// code referenced: https://stackoverflow.com/questions/71534322/http-stream-using-axios-node-js
+
+// Usage from frontend: GET /attachments/download?url=<file_url>&filename=<name>
+router.get('/download', async (req, res) => {
+  try {
+    const url = String(req.query.url);
+    if (!url) {
+      return res.status(400).json({ error: 'Missing url query parameter' });
+    }
+
+    const filename = String(req.query.filename);
+
+    const upstream = await axios.get(url, {
+      responseType: 'stream',
+      //maxRedirects: 5,
+      // If the frontend supplies Authorization to *this* API, forward it.
+      //Authorization: `Bearer ${token}`
+      //validateStatus: (status) => status >= 200 && status < 300,
+    });
+
+    const contentType = upstream.headers?.['content-type'] || 'application/octet-stream';
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+    await pipeline(upstream.data, res);
+  } catch (error) {
+    console.error(error.response?.data || error.message);
+    if (!res.headersSent) {
+      res.status(502).json({ error: 'Failed to download file' });
+    }
+  }
+});
 
 router.post("/:projectId/crossreference", async (req, res) => {
   const token = req.headers.authorization;
