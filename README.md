@@ -22,3 +22,11 @@ A tool for the 3D Animation department to filter and download files and student 
 
 ### Frontend (planned or in progress)
 - React (Vite)
+
+### Style and Linting
+- The project uses ESLint to enforce proper syntax and style
+- Prettier is also used along with plugins that allows it to run with eslint, however integration with eslint has been disabled
+- To lint with prettier, run
+```sh
+npx prettier . --write
+```
