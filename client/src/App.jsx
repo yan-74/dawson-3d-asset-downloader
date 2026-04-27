@@ -8,7 +8,9 @@ function App() {
 
   return (
     <section>
-      {token && 
+      {errorMessage &&
+        <p>Error: {errorMessage}</p>}
+      {!token && 
         <AuthenticateAutodesk setToken={setToken} setError={setError}/>}
     </section>
   );
@@ -41,7 +43,12 @@ function AuthenticateAutodesk({ setToken, setError }) {
       .catch(function (error) {
         // Resets token
         setToken(undefined);
-        setError(error);
+        // if error has a response body
+        if(error.response){
+          setError(`${JSON.stringify(error.response.data)}`)
+        }else{
+          setError(`${error.code}:${error.message}`);
+        }
       });
   };
 
