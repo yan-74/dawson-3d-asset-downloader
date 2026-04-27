@@ -8,10 +8,10 @@ function App() {
 
   return (
     <section>
+      <h1>Authenticate to autodesk</h1>
       {errorMessage &&
         <p>Error: {errorMessage}</p>}
-      {!token && 
-        <AuthenticateAutodesk setToken={setToken} setError={setError}/>}
+      <AuthenticateAutodesk setToken={setToken} setError={setError}/>
     </section>
   );
 }
@@ -36,7 +36,7 @@ function AuthenticateAutodesk({ setToken, setError }) {
       .then(function (response) {
         //reset error
         setError(undefined)
-        setToken(response.access_token);
+        setToken(response.data.access_token);
         // TODO: Remove
         console.log(response);
       })
@@ -54,7 +54,6 @@ function AuthenticateAutodesk({ setToken, setError }) {
 
   return (
     <section>
-      <h1>Authenticate to autodesk</h1>
       <form action={authenticate} method="POST">
         <label htmlFor="username">Input username:</label>
         <input name="username" id="username"></input>
