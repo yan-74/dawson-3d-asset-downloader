@@ -3,9 +3,9 @@ import axios from 'axios';
 
 dotenv.config();
 
-const token = ""; // You would need to implement a function to get the token using SG_USERNAME and SG_PASSWORD
+// const token = ""; // You would need to implement a function to get the token using SG_USERNAME and SG_PASSWORD
 
-export const sgRequest = async (endpoint, data) => {
+export const sgRequest = async (token, endpoint, data) => {
     //get token somehow
     const response = await axios.post(
         `${process.env.SG_URL}${endpoint}`,
