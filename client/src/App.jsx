@@ -12,6 +12,7 @@ function App() {
       {errorMessage &&
         <p>Error: {errorMessage}</p>}
       <AuthenticateAutodesk setToken={setToken} setError={setError}/>
+      <FetchAllProjects token={token}/>
     </section>
   );
 }
@@ -58,13 +59,33 @@ function AuthenticateAutodesk({ setToken, setError }) {
         <label htmlFor="username">Input username:</label>
         <input name="username" id="username"></input>
         <label htmlFor="password">Input password:</label>
-        <input name="password" id="password"></input>
+        <input name="password" id="password" type="password"></input>
         <button type="submit">submit</button>
       </form>
     </section>
   );
 }
 
-function FetchFromAutodesk({ token }) {}
+function FetchAllProjects({ token }) {
+  const fetchAllProjects = async () => {
+    axios
+      .post(
+        "/api/v1/projects/",
+        null,
+        {
+          headers: {Authorization: token}
+        }
+      ).then(function (response){
+        console.log(response)
+      }).error(function (error){
+        console.log(error)
+      })
+  }
+  return (
+    <section>
+      <button onClick={fetchAllProjects}>Fetch all Projects</button>
+    </section>
+  )
+}
 
 export default App;
