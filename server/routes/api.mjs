@@ -16,6 +16,6 @@ router.use((req, res, next) =>{
   next()
 })
 
-router.use('v1/projects', projectsRouter)
-router.use('v1/versions', versionsRouter)
-router.use('v1/attachments', attachmentsRouter)
+router.use('/v1/projects', projectsRouter)
+router.use('/v1/versions', versionsRouter)
+router.use('/v1/attachments', attachmentsRouter)
