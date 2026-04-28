@@ -13,6 +13,7 @@ function App() {
         <p>Error: {errorMessage}</p>}
       <AuthenticateAutodesk setToken={setToken} setError={setError}/>
       <FetchAllProjects token={token}/>
+      <FetchAllVersion token={token}/>
     </section>
   );
 }
@@ -88,6 +89,34 @@ function FetchAllProjects({ token }) {
       <button onClick={fetchAllProjects}>Fetch all Projects</button>
     </section>
   )
+}
+
+function FetchAllVersion({ token }){
+  const fetchVersions = async (formData) => {
+    axios
+      .post(
+        `/api/v1/projects/${formData.get("projectid")}`,
+        null,
+        {
+          headers: {Authorization: token}
+        }
+      )
+      .then(function (response){
+        console.log(response)
+      })
+      .catch(function (error){
+        console.log(error)
+      })
+  }
+  return (
+    <section>
+      <form action={fetchVersions} method="POST">
+        <label htmlFor="projectid">Enter project id:</label>
+        <input name="projectid" id="projectid"></input>
+        <button type="submit">submit</button>
+      </form>
+    </section>
+  );
 }
 
 export default App;
