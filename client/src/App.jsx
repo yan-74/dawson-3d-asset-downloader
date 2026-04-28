@@ -10,14 +10,14 @@ function App() {
   return (
     <section>
       <h1>Authenticate to autodesk</h1>
-      {errorMessage &&
-        <p>Error: {errorMessage}</p>}
-      <AuthenticateAutodesk setToken={setToken} setError={setError}/>
-      <FetchAllProjects token={token} setListOfProjects={setListOfProjects}/>
-      <FetchAllVersion token={token}/>
-      <FetchAttachments token={token}/>
-      {listOfProjects.length > 0 &&
-        <DisplayAllProjects listOfProjects={listOfProjects}/> }
+      {errorMessage && <p>Error: {errorMessage}</p>}
+      <AuthenticateAutodesk setToken={setToken} setError={setError} />
+      <FetchAllProjects token={token} setListOfProjects={setListOfProjects} />
+      <FetchAllVersion token={token} />
+      <FetchAttachments token={token} />
+      {listOfProjects.length > 0 && (
+        <DisplayAllProjects listOfProjects={listOfProjects} />
+      )}
     </section>
   );
 }
@@ -42,7 +42,7 @@ function AuthenticateAutodesk({ setToken, setError }) {
       )
       .then(function (response) {
         //reset error
-        setError(undefined)
+        setError(undefined);
         setToken(response.data.access_token);
         // TODO: Remove
         console.log(response);
@@ -51,9 +51,9 @@ function AuthenticateAutodesk({ setToken, setError }) {
         // Resets token
         setToken(undefined);
         // if error has a response body
-        if(error.response){
-          setError(`${JSON.stringify(error.response.data)}`)
-        }else{
+        if (error.response) {
+          setError(`${JSON.stringify(error.response.data)}`);
+        } else {
           setError(`${error.code}:${error.message}`);
         }
       });
@@ -75,38 +75,34 @@ function AuthenticateAutodesk({ setToken, setError }) {
 function FetchAllProjects({ token, setListOfProjects }) {
   const fetchAllProjects = async () => {
     axios
-      .post(
-        "/api/v1/projects/",
-        null,
-        {
-          headers: {Authorization: token}
-        }
-      )
-      .then(function (response){
-        const {data} = response.data
-        setListOfProjects(data)
-        console.log(response)
+      .post("/api/v1/projects/", null, {
+        headers: { Authorization: token },
       })
-      .catch(function (error){
-        console.log(error)
+      .then(function (response) {
+        const { data } = response.data;
+        setListOfProjects(data);
+        console.log(response);
       })
-  }
+      .catch(function (error) {
+        console.log(error);
+      });
+  };
   return (
     <section>
       <button onClick={fetchAllProjects}>Fetch all Projects</button>
     </section>
-  )
+  );
 }
 
-function DisplayAllProjects({listOfProjects}){
-  const projectRowList = listOfProjects.map((project)=>
+function DisplayAllProjects({ listOfProjects }) {
+  const projectRowList = listOfProjects.map((project) => (
     <tr>
       <td>{project["id"]}</td>
       <td>{project["attributes"]["name"]}</td>
       <td>{project["type"]}</td>
     </tr>
-  );
-  return(
+  ));
+  return (
     <table>
       <caption>All Projects</caption>
       <thead>
@@ -116,30 +112,24 @@ function DisplayAllProjects({listOfProjects}){
           <th scope="col">Type</th>
         </tr>
       </thead>
-      <tbody>
-        {projectRowList}
-      </tbody>
+      <tbody>{projectRowList}</tbody>
     </table>
   );
 }
 
-function FetchAllVersion({ token }){
+function FetchAllVersion({ token }) {
   const fetchVersions = async (formData) => {
     axios
-      .post(
-        `/api/v1/versions/${formData.get("projectid")}`,
-        null,
-        {
-          headers: {Authorization: token}
-        }
-      )
-      .then(function (response){
-        console.log(response)
+      .post(`/api/v1/versions/${formData.get("projectid")}`, null, {
+        headers: { Authorization: token },
       })
-      .catch(function (error){
-        console.log(error)
+      .then(function (response) {
+        console.log(response);
       })
-  }
+      .catch(function (error) {
+        console.log(error);
+      });
+  };
   return (
     <section>
       <h1>Fetch Versions</h1>
@@ -152,23 +142,23 @@ function FetchAllVersion({ token }){
   );
 }
 
-function FetchAttachments({ token }){
+function FetchAttachments({ token }) {
   const fetchVersions = async (formData) => {
     axios
       .post(
         `/api/v1/attachments/${formData.get("projectid")}/crossreference`,
         null,
         {
-          headers: {Authorization: token}
-        }
+          headers: { Authorization: token },
+        },
       )
-      .then(function (response){
-        console.log(response)
+      .then(function (response) {
+        console.log(response);
       })
-      .catch(function (error){
-        console.log(error)
-      })
-  }
+      .catch(function (error) {
+        console.log(error);
+      });
+  };
   return (
     <section>
       <h1>Fetch Attachment</h1>
