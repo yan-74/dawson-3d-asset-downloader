@@ -75,9 +75,11 @@ function FetchAllProjects({ token }) {
         {
           headers: {Authorization: token}
         }
-      ).then(function (response){
+      )
+      .then(function (response){
         console.log(response)
-      }).error(function (error){
+      })
+      .catch(function (error){
         console.log(error)
       })
   }
