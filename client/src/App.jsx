@@ -5,6 +5,7 @@ import axios from "axios";
 function App() {
   const [token, setToken] = useState();
   const [errorMessage, setError] = useState();
+  const [listOfProjects, setListOfProjects] = useState([]);
 
   return (
     <section>
@@ -12,13 +13,16 @@ function App() {
       {errorMessage &&
         <p>Error: {errorMessage}</p>}
       <AuthenticateAutodesk setToken={setToken} setError={setError}/>
-      <FetchAllProjects token={token}/>
+      <FetchAllProjects token={token} setListOfProjects={setListOfProjects}/>
       <FetchAllVersion token={token}/>
       <FetchAttachments token={token}/>
+      {listOfProjects.length > 0 &&
+        <DisplayAllProjects listOfProjects={listOfProjects}/> }
     </section>
   );
 }
 
+//TODO: move to own files for modularity
 function AuthenticateAutodesk({ setToken, setError }) {
   const authenticate = async (formData) => {
     axios
@@ -68,7 +72,7 @@ function AuthenticateAutodesk({ setToken, setError }) {
   );
 }
 
-function FetchAllProjects({ token }) {
+function FetchAllProjects({ token, setListOfProjects }) {
   const fetchAllProjects = async () => {
     axios
       .post(
@@ -79,6 +83,8 @@ function FetchAllProjects({ token }) {
         }
       )
       .then(function (response){
+        const {data} = response.data
+        setListOfProjects(data)
         console.log(response)
       })
       .catch(function (error){
@@ -90,6 +96,31 @@ function FetchAllProjects({ token }) {
       <button onClick={fetchAllProjects}>Fetch all Projects</button>
     </section>
   )
+}
+
+function DisplayAllProjects({listOfProjects}){
+  const projectRowList = listOfProjects.map((project)=>
+    <tr>
+      <td>{project["id"]}</td>
+      <td>{project["attributes"]["name"]}</td>
+      <td>{project["type"]}</td>
+    </tr>
+  );
+  return(
+    <table>
+      <caption>All Projects</caption>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Name</th>
+          <th scope="col">Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {projectRowList}
+      </tbody>
+    </table>
+  );
 }
 
 function FetchAllVersion({ token }){
