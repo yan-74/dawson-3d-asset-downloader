@@ -14,6 +14,7 @@ function App() {
       <AuthenticateAutodesk setToken={setToken} setError={setError}/>
       <FetchAllProjects token={token}/>
       <FetchAllVersion token={token}/>
+      <FetchAttachments token={token}/>
     </section>
   );
 }
@@ -110,6 +111,36 @@ function FetchAllVersion({ token }){
   }
   return (
     <section>
+      <h1>Fetch Versions</h1>
+      <form action={fetchVersions} method="POST">
+        <label htmlFor="projectid">Enter project id:</label>
+        <input name="projectid" id="projectid"></input>
+        <button type="submit">submit</button>
+      </form>
+    </section>
+  );
+}
+
+function FetchAttachments({ token }){
+  const fetchVersions = async (formData) => {
+    axios
+      .post(
+        `/api/v1/attachments/${formData.get("projectid")}/crossreference`,
+        null,
+        {
+          headers: {Authorization: token}
+        }
+      )
+      .then(function (response){
+        console.log(response)
+      })
+      .catch(function (error){
+        console.log(error)
+      })
+  }
+  return (
+    <section>
+      <h1>Fetch Attachment</h1>
       <form action={fetchVersions} method="POST">
         <label htmlFor="projectid">Enter project id:</label>
         <input name="projectid" id="projectid"></input>
