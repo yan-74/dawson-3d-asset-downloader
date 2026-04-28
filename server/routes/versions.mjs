@@ -3,12 +3,14 @@ import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
 
-router.get("/:projectId", async (req, res) => {
+router.post("/:projectId", async (req, res) => {
+  const token = req.headers.authorization;
+
   try {
     const { projectId } = req.params;
     const filters = [["project.Project.id", "is", parseInt(projectId)]];
 
-    const versions = await sgRequest("/entity/versions/_search", {
+    const versions = await sgRequest(token, "/entity/versions/_search", {
       filters,
       fields: ["code", "sg_uploaded_movie", "entity", "sg_task", "user"],
       page: {"size":500, "number":1},
