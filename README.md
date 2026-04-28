@@ -25,7 +25,12 @@ A tool for the 3D Animation department to filter and download files and student 
 
 ## Running the project
 ### Developpment 
-- Inside the root project directory, run the following command
+- `concurrently` is used to run both the server and the frontend at the same time for development
+- Inside the root project directory, install dependencies with
+```sh
+npm install
+```
+- To start the project in development, run the following command
 ```sh
 npm run dev
 ```
