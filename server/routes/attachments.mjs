@@ -3,20 +3,22 @@ import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
 
-router.get("/:projectId/crossreference", async (req, res) => {
+router.post("/:projectId/crossreference", async (req, res) => {
+  const token = req.headers.authorization;
+
   try {
     const { projectId } = req.params;
     const filters = [["project.Project.id", "is", parseInt(projectId)]];
 
     //fetch versions and attachments in parallel
     const [versions, attachments] = await Promise.all([
-      sgRequest("/entity/versions/_search", {
+      sgRequest(token, "/entity/versions/_search", {
         filters,
         fields: ["sg_uploaded_movie"],
         page: {"size":500, "number":1},
         sort: ["code"]
       }),
-      sgRequest("/entity/attachments/_search", {
+      sgRequest(token, "/entity/attachments/_search", {
         filters,
         fields: ["this_file", "filename", "content_type", "attachment_links"],
         page: {"size":500, "number":1},
