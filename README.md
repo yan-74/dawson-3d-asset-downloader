@@ -24,7 +24,22 @@ A tool for the 3D Animation department to filter and download files and student 
 - React (Vite)
 
 ## Running the project
+### ENV Setup
+- Some enviroment variables are required
+- An single env `SG_URL` variable is used for the project
+- To inject it, copy the file 
 ### Developpment 
+#### Running just fronted
+- Inside root directory, run
+```sh
+npm run client
+```
+#### Running just backend
+- Inside root directory, run
+```sh
+npm run server
+```
+#### Running both frontend and backend
 - `concurrently` is used to run both the server and the frontend at the same time for development
 - Inside the root project directory, install dependencies with
 ```sh
