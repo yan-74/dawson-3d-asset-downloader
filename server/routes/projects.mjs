@@ -3,7 +3,7 @@ import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
 
-router.get("/", async (req, res) => {
+router.post("/", async (req, res) => {
   const token = req.headers.authorization;
 
   try {
