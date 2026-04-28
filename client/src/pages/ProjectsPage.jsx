@@ -1,10 +1,11 @@
 import { useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import "./ProjectsPage.css";
 
 function ProjectsPage() {
-	const [token, setToken] = useState();
+	const location = useLocation();
+	const [token, setToken] = useState(location.state?.token);
 	const [errorMessage, setError] = useState();
 	const [listOfProjects, setListOfProjects] = useState([]);
 
@@ -17,7 +18,7 @@ function ProjectsPage() {
 			<FetchAllVersion token={token} />
 			<FetchAttachments token={token} />
 			{listOfProjects.length > 0 && (
-				<DisplayAllProjects listOfProjects={listOfProjects} />
+				<DisplayAllProjects listOfProjects={listOfProjects} token={token} />
 			)}
 		</section>
 	);
@@ -91,12 +92,12 @@ function FetchAllProjects({ token, setListOfProjects }) {
 	);
 }
 
-function DisplayAllProjects({ listOfProjects }) {
+function DisplayAllProjects({ listOfProjects, token }) {
 	const projectRowList = listOfProjects.map((project) => (
 		<tr key={project.id}>
 			<td>{project["id"]}</td>
 			<td>
-				<Link to={`/projects/${project.id}`}>
+				<Link to={`/projects/${project.id}`} state={{ token: token }}>
 					{project["attributes"]["name"]}
 				</Link>
 			</td>
