@@ -95,7 +95,7 @@ function FetchAllVersion({ token }){
   const fetchVersions = async (formData) => {
     axios
       .post(
-        `/api/v1/projects/${formData.get("projectid")}`,
+        `/api/v1/versions/${formData.get("projectid")}`,
         null,
         {
           headers: {Authorization: token}
