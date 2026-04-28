@@ -4,7 +4,8 @@
   "description": "\"A tool for the 3D Animation department to filter and download files and student projects from Shotgrid in an organised manner.\"",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": " cd client && npm run dev && node --watch server/app.mjs"
   },
   "repository": {
     "type": "git",
