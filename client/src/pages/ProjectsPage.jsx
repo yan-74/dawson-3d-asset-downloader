@@ -1,5 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
 
 function ProjectsPage() {
@@ -94,7 +95,11 @@ function DisplayAllProjects({ listOfProjects }) {
 	const projectRowList = listOfProjects.map((project) => (
 		<tr key={project.id}>
 			<td>{project["id"]}</td>
-			<td>{project["attributes"]["name"]}</td>
+			<td>
+				<Link to={`/projects/${project.id}`}>
+					{project["attributes"]["name"]}
+				</Link>
+			</td>
 			<td>{project["type"]}</td>
 		</tr>
 	));
