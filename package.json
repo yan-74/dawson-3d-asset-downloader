@@ -5,7 +5,9 @@
   "main": "app.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": " cd client && npm run dev && node --watch server/app.mjs"
+    "server": "node --watch server/app.mjs",
+    "client": "cd client && npm run dev",
+    "dev": "concurrently \"npm run server\" \"npm run client\" "
   },
   "repository": {
     "type": "git",
@@ -16,5 +18,8 @@
   "bugs": {
     "url": "https://github.com/yan-74/3D-Animation-Pipeline-Project/issues"
   },
-  "homepage": "https://github.com/yan-74/3D-Animation-Pipeline-Project#readme"
+  "homepage": "https://github.com/yan-74/3D-Animation-Pipeline-Project#readme",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
 }
