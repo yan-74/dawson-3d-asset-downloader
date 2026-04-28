@@ -1,6 +1,6 @@
-import projectsRouter from './routes/projects.mjs'
-import versionsRouter from './routes/versions.mjs'
-import attachmentsRouter from './routes/attachments.mjs'
+import projectsRouter from './projects.mjs'
+import versionsRouter from './versions.mjs'
+import attachmentsRouter from './attachments.mjs'
 import express from 'express'
 
 // mini program for api middleware
