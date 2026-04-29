@@ -10,10 +10,16 @@ export default router;
 
 //validates authorisation header
 router.use((req, res, next) =>{
-  if(!req.headers.authorization){
-    res.sendStatus(401)
+  // Allow direct browser navigation for downloads (pre-signed S3 URLs).
+  if (req.method === 'GET' && req.path === '/v1/attachments/download') {
+    return next();
   }
-  next()
+
+  if (!req.headers.authorization) {
+    return res.sendStatus(401);
+  }
+
+  next();
 })
 
 router.use('/v1/projects', projectsRouter)

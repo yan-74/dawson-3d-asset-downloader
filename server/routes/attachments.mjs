@@ -12,14 +12,27 @@ const token = "";
 // Usage from frontend: GET /attachments/download?url=<file_url>&filename=<name>
 router.get('/download', async (req, res) => {
   try {
-    const url = String(req.query.url);
+    const url = String(req.query.url || '');
     if (!url) {
       return res.status(400).json({ error: 'Missing url query parameter' });
     }
 
-    const filename = String(req.query.filename);
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      return res.status(400).json({ error: 'Invalid url' });
+    }
 
-    const upstream = await axios.get(url, {
+    // Minimal allowlist: only proxy Amazon S3-style hosts.
+    const host = parsedUrl.hostname.toLowerCase();
+    if (!host.includes('amazonaws.com')) {
+      return res.status(400).json({ error: 'Only S3 urls are allowed' });
+    }
+
+    const filename = String(req.query.filename || 'download');
+
+    const upstream = await axios.get(parsedUrl.toString(), {
       responseType: 'stream',
       //maxRedirects: 5,
       // If the frontend supplies Authorization to *this* API, forward it.
@@ -73,7 +86,12 @@ router.post("/:projectId/crossreference", async (req, res) => {
     //if attachment is not covered by any version, add to notCovered list
     for(const attachment of attachments.data){
 
-        // -- MIGHT NEED TO ADD SKIPPING AUTO-GENERATED SHOTGRID FILES -- 
+        const name = attachment.attributes.filename ?? '';
+        const type = attachment.attributes.content_type ?? '';
+
+        // skip auto-generated ShotGrid files
+        if (type === 'video/webm' || name.includes('_filmstrip') || name.match(/^[a-f0-9]{16}_/)) continue;
+        if (!attachment.attributes.this_file?.url) continue;
 
         if(coveredIds.has(attachment.id)){
             covered.push(attachment.id);
