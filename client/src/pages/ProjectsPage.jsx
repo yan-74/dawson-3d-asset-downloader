@@ -12,8 +12,8 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 			{errorMessage && <p>Error: {errorMessage}</p>}
 			<AuthenticateAutodesk setToken={setToken} setError={setError} />
 			<FetchAllProjects token={token} setListOfProjects={setListOfProjects} />
-			<FetchAllVersion token={token} />
-			<FetchAttachments token={token} />
+			{/* <FetchAllVersion token={token} /> */}
+			{/* <FetchAttachments token={token} /> */}
 			{listOfProjects.length > 0 && (
 				<DisplayAllProjects listOfProjects={listOfProjects} />
 			)}
@@ -117,7 +117,7 @@ function DisplayAllProjects({ listOfProjects }) {
 	);
 }
 
-function FetchAllVersion({ token }) {
+/*function FetchAllVersion({ token }) {
 	const fetchVersions = async (formData) => {
 		axios
 			.post(`/api/v1/versions/${formData.get("projectid")}`, null, {
@@ -171,6 +171,6 @@ function FetchAttachments({ token }) {
 			</form>
 		</section>
 	);
-}
+}*/
 
 export default ProjectsPage;
