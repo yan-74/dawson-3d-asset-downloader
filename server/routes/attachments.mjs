@@ -73,7 +73,12 @@ router.post("/:projectId/crossreference", async (req, res) => {
     //if attachment is not covered by any version, add to notCovered list
     for(const attachment of attachments.data){
 
-        // -- MIGHT NEED TO ADD SKIPPING AUTO-GENERATED SHOTGRID FILES -- 
+        const name = attachment.attributes.filename ?? '';
+        const type = attachment.attributes.content_type ?? '';
+
+        // skip auto-generated ShotGrid files
+        if (type === 'video/webm' || name.includes('_filmstrip') || name.match(/^[a-f0-9]{16}_/)) continue;
+        if (!attachment.attributes.this_file?.url) continue;
 
         if(coveredIds.has(attachment.id)){
             covered.push(attachment.id);
