@@ -22,6 +22,15 @@ function FilesPage({ token }) {
     );
 }
 
+function buildDownloadHref(file) {
+	const url = file?.url;
+	if (!url) return null;
+
+	const filename = file?.filename ?? file?.name ?? "download";
+	const params = new URLSearchParams({ url, filename });
+	return `/api/v1/attachments/download?${params.toString()}`;
+}
+
 function FetchAllFiles({ token, setListOfFiles, projectId }) {
 	const fetchAllFiles = async () => {
 		axios
@@ -93,9 +102,12 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 		<tr key={file?.id ?? `row-${index}`}> 
 			<td>{file?.id}</td>
 			<td>
-				<Link to={`/files/${file.id}`}>
-					{file?.name??file?.filename??"Unknown"}
-				</Link>
+				{(() => {
+					const href = buildDownloadHref(file);
+					const label = file?.name ?? file?.filename ?? "Unknown";
+					if (!href) return label;
+					return <a href={href}>{label}</a>;
+				})()}
 			</td>
 			<td>{file?.student}</td>
 		</tr>
