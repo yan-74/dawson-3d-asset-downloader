@@ -94,7 +94,7 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 			<td>{file?.id}</td>
 			<td>
 				<Link to={`/files/${file.id}`}>
-					{file?.name}
+					{file?.name??file?.filename??"Unknown"}
 				</Link>
 			</td>
 			<td>{file?.student}</td>
