@@ -117,6 +117,7 @@ function DisplayAllProjects({ listOfProjects }) {
 					{project?.attributes?.name}
 				</Link>
 			</td>
+			<td>{project?.relationships?.created_by?.data?.name}</td>
 			<td>{formatIsoDate(project?.attributes?.created_at)}</td>
 			<td>{formatTags(project?.relationships?.tags?.data)}</td>
 		</tr>
@@ -127,8 +128,9 @@ function DisplayAllProjects({ listOfProjects }) {
 			<caption>All Projects</caption>
 			<thead>
 				<tr>
-					<th scope="col">ID</th>
-					<th scope="col">Name</th>
+					<th scope="col">Project ID</th>
+					<th scope="col">Project Name</th>
+					<th scope="col">Created By</th>
 					<th scope="col">Date Created</th>
 					<th scope="col">Tags</th>
 				</tr>
