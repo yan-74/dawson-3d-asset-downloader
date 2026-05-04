@@ -1,17 +1,58 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
 
+function formatIsoDate(isoString) {
+	if (!isoString) return "";
+	const date = new Date(isoString);
+	if (Number.isNaN(date.getTime())) return "";
+	return new Intl.DateTimeFormat("en-GB", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	}).format(date);
+}
+
+function formatTags(tagsData) {
+	const tags = Array.isArray(tagsData) ? tagsData : [];
+	return tags
+		.map((tag) => tag?.name)
+		.filter(Boolean)
+		.join(", ");
+}
+
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	const [errorMessage, setError] = useState();
+
+	useEffect(() => {
+		if (!token) return;
+		let ignore = false;
+		(async () => {
+			try {
+				const response = await axios.post("/api/v1/projects/", null, {
+					headers: { Authorization: token },
+				});
+				if (ignore) return;
+				const { data } = response.data;
+				setListOfProjects(Array.isArray(data) ? data : []);
+			} catch (error) {
+				if (ignore) return;
+				console.log(error);
+			}
+		})();
+
+		//cleanup function in-case the component unmounts before the async function finishes
+		return () => {
+			ignore = true;
+		};
+	}, [token, setListOfProjects]);
 
 	return (
 		<section>
 			<h1>Authenticate to autodesk</h1>
 			{errorMessage && <p>Error: {errorMessage}</p>}
 			<AuthenticateAutodesk setToken={setToken} setError={setError} />
-			<FetchAllProjects token={token} setListOfProjects={setListOfProjects} />
 			{/* <FetchAllVersion token={token} /> */}
 			{/* <FetchAttachments token={token} /> */}
 			{listOfProjects.length > 0 && (
@@ -66,39 +107,19 @@ function AuthenticateAutodesk({ setToken, setError }) {
 	);
 }
 
-function FetchAllProjects({ token, setListOfProjects }) {
-	const fetchAllProjects = async () => {
-		axios
-			.post("/api/v1/projects/", null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				const { data } = response.data;
-				setListOfProjects(data);
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<button onClick={fetchAllProjects}>Fetch all Projects</button>
-		</section>
-	);
-}
-
 function DisplayAllProjects({ listOfProjects }) {
+	console.log(listOfProjects);
 	const projectRowList = listOfProjects.map((project) => (
 		<tr key={project.id}>
-			<td>{project["id"]}</td>
+			<td>{project?.id}</td>
 			<td>
 				<Link to={`/projects/${project.id}`}>
-					{project["attributes"]["name"]}
+					{project?.attributes?.name}
 				</Link>
 			</td>
-			<td>{project["type"]}</td>
+			<td>{project?.relationships?.created_by?.data?.name}</td>
+			<td>{formatIsoDate(project?.attributes?.created_at)}</td>
+			<td>{formatTags(project?.relationships?.tags?.data)}</td>
 		</tr>
 	));
 
@@ -107,9 +128,11 @@ function DisplayAllProjects({ listOfProjects }) {
 			<caption>All Projects</caption>
 			<thead>
 				<tr>
-					<th scope="col">ID</th>
-					<th scope="col">Name</th>
-					<th scope="col">Type</th>
+					<th scope="col">Project ID</th>
+					<th scope="col">Project Name</th>
+					<th scope="col">Created By</th>
+					<th scope="col">Date Created</th>
+					<th scope="col">Tags</th>
 				</tr>
 			</thead>
 			<tbody>{projectRowList}</tbody>

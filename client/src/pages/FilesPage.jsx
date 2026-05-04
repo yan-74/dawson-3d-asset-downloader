@@ -1,5 +1,5 @@
 import "./FilesPage.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 
@@ -9,12 +9,43 @@ function FilesPage({ token }) {
     const [listOfFiles, setListOfFiles] = useState([]);
     const [listOfExtraFiles, setListOfExtraFiles] = useState([]);
 	const hasAnyFiles = listOfFiles.length > 0 || listOfExtraFiles.length > 0;
+
+	useEffect(() => {
+		if (!token || !projectId) return;
+		let ignore = false;
+
+		(async () => {
+			try {
+				const [versionsResponse, extraFilesResponse] = await Promise.all([
+					axios.post(`/api/v1/versions/${projectId}`, null, {
+						headers: { Authorization: token },
+					}),
+					axios.post(`/api/v1/attachments/${projectId}/crossreference`, null, {
+						headers: { Authorization: token },
+					}),
+				]);
+				if (ignore) return;
+
+				const versions = versionsResponse?.data?.data;
+				setListOfFiles(Array.isArray(versions) ? versions : []);
+
+				const missingFiles = extraFilesResponse?.data?.missingFiles ?? [];
+				setListOfExtraFiles(Array.isArray(missingFiles) ? missingFiles : []);
+			} catch (error) {
+				if (ignore) return;
+				console.log(error);
+			}
+		})();
+
+		return () => {
+			ignore = true;
+		};
+	}, [token, projectId]);
+
     return (
         <section>
             <Link to="/">Back to Projects</Link>
             <h1>Files</h1>
-            <FetchAllFiles token={token} setListOfFiles={setListOfFiles} projectId={projectId} />
-            <FetchExtraFiles token={token} setListOfExtraFiles={setListOfExtraFiles} projectId={projectId} />
 			{hasAnyFiles && (
 				<DisplayAllFiles listOfFiles={listOfFiles} listOfExtraFiles={listOfExtraFiles} />
 			)}
@@ -31,49 +62,22 @@ function buildDownloadHref(file) {
 	return `/api/v1/attachments/download?${params.toString()}`;
 }
 
-function FetchAllFiles({ token, setListOfFiles, projectId }) {
-	const fetchAllFiles = async () => {
-		axios
-			.post(`/api/v1/versions/${projectId}`, null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				const { data } = response.data;
-				setListOfFiles(data);
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<button onClick={fetchAllFiles}>Fetch all Files</button>
-		</section>
-	);
+function formatFileTags(tags) {
+	if (!Array.isArray(tags) || tags.length === 0) return "N/A";
+	return tags.join(", ");
 }
 
-function FetchExtraFiles({ token, setListOfExtraFiles, projectId }) {
-	const fetchExtraFiles = async () => {
-		axios
-			.post(`/api/v1/attachments/${projectId}/crossreference`, null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				setListOfExtraFiles(response.data?.missingFiles ?? []);
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
+function formatPlaylists(playlists) {
+	if (!Array.isArray(playlists) || playlists.length === 0) return "N/A";
+	return playlists.join(", ");
+}
 
-	return (
-		<section>
-			<button onClick={fetchExtraFiles}>Fetch Extra Files</button>
-		</section>
-	);
+function getFileExtension(filename) {
+	if (!filename) return "N/A";
+	const clean = String(filename).split("?")[0].split("#")[0];
+	const lastDotIndex = clean.lastIndexOf(".");
+	if (lastDotIndex <= 0 || lastDotIndex === clean.length - 1) return "N/A";
+	return clean.slice(lastDotIndex + 1).toLowerCase();
 }
 
 function mergeFiles(listOfFiles, listOfExtraFiles) {
@@ -97,7 +101,7 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 
 function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 	const combinedFiles = mergeFiles(listOfFiles, listOfExtraFiles);
-
+	console.log(combinedFiles);
 	const fileRowList = combinedFiles.map((file, index) => (
 		<tr key={file?.id ?? `row-${index}`}> 
 			<td>{file?.id}</td>
@@ -110,6 +114,9 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 				})()}
 			</td>
 			<td>{file?.student}</td>
+			<td>.{getFileExtension(file?.filename ?? file?.name)}</td>
+			<td>{formatPlaylists(file?.playlists)}</td>
+			<td>{formatFileTags(file?.tags)}</td>
 		</tr>
 	));
 
@@ -119,8 +126,11 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 			<thead>
 				<tr>
 					<th scope="col">ID</th>
-					<th scope="col">Name</th>
-					<th scope="col">Student</th>
+					<th scope="col">File Name</th>
+					<th scope="col">Created By</th>
+					<th scope="col">Type</th>
+					<th scope="col">Playlist</th>
+					<th scope="col">Tags</th>
 				</tr>
 			</thead>
 			<tbody>{fileRowList}</tbody>

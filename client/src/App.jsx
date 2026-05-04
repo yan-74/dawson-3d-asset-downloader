@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import FilesPage from "./pages/FilesPage.jsx";
@@ -7,9 +7,11 @@ function App() {
   const [token, setToken] = useState();
   const [listOfProjects, setListOfProjects] = useState([]);
 
-  useEffect(() => {
+
+  const setTokenAndResetProjects = (nextToken) => {
+    setToken(nextToken);
     setListOfProjects([]);
-  }, [token]);
+  };
 
   return (
     <BrowserRouter>
@@ -19,7 +21,7 @@ function App() {
           element={
             <ProjectsPage
               token={token}
-              setToken={setToken}
+              setToken={setTokenAndResetProjects}
               listOfProjects={listOfProjects}
               setListOfProjects={setListOfProjects}
             />
