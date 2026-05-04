@@ -18,22 +18,86 @@ router.post("/", async (req, res) => {
   }
 });
 
-/*
-router.get("/:id", async (req, res) => {
-  try {
-    const { id } = req.params;
-    const filters = [["id", "is", parseInt(id)]];
+// Download entire project as a nested zip
+// POST /api/v1/projects/:projectId/download
+// Body: { projectName: string }
+router.get("/:projectId/download", async (req, res) => {
+  const token = req.headers.authorization;
+  const { projectId } = req.params;
+  const projectName = req.body.projectName || `project_${projectId}`;
 
-    const projects = await sgRequest("/entity/projects/_search", {
-      filters,
-      fields: ["id", "name"],
-    });
+  try {
+    const filters = [["project.Project.id", "is", parseInt(projectId)]];
+
+    //fetch versions and attachments in parallel
+    const [versions, attachments] = await Promise.all([
+      sgRequest(token, "/entity/versions/_search", {
+        filters,
+        fields: ["code", "sg_uploaded_movie", "user", "tags"],
+        page: {"size":500, "number":1},
+        sort: ["code"]
+      }),
+      sgRequest(token, "/entity/attachments/_search", {
+        filters,
+        fields: ["this_file", "filename", "content_type", "attachment_links"],
+        page: {"size":500, "number":1},
+        sort: ["code"]
+      })
+    ]);
+
+    const coveredIds = new Set();
+    const files = [];
+
+    addVersions(versions, files, projectName, coveredIds);
+    addAttachments(attachments, files, projectName, coveredIds);
 
     res.json(projects);
   } catch (error) {
     res.status(500).json({ error: "Failed to fetch projects" });
   }
 });
-*/
+
+function addVersions(versions, files, projectName, coveredIds){
+  for(const version of versions.data){
+    const movie = version.attributes.sg_uploaded_movie;
+    if(!movie?.id) continue;
+    coveredIds.add(movie.id);
+
+    //getting names for subdirectories
+    const student = version.relationships.user.data?.name ?? "Unknown";
+    const tags = (version.relationships.tags?.data ?? []).map(tag => tag.name).join("_") || "NoTags";
+    //if multiple tags, use first one as folder name
+    const tagFolder = tags.length > 0 ? tags[0] : "Untagged";
+    const filename = movie.name ?? "untitled";
+    const ext = filename.includes(".")
+      ? filename.slice(filename.lastIndexOf(".") + 1).toLowerCase()
+      : "unknown";
+
+    files.push({
+      url: movie.url,
+      archivePath: `${projectName}/${student}/${tagFolder}/${ext}/${filename}`,
+    });
+  }
+}
+
+function addAttachments(attachments, files, projectName, coveredIds){
+  for(const attachment of attachments.data){
+    if(coveredIds.has(attachment.id)) continue;
+
+    const name = attachment.attributes.filename ?? 'untitled';
+
+    if (
+      attachment.attributes.content_type === 'video/webm' ||
+      name.includes('_filmstrip') ||
+      name.match(/^[a-f0-9]{16}_/)
+    ) continue;
+    if (!attachment.attributes.this_file?.url) continue;
+
+    files.push({
+      url: attachment.attributes.this_file.url,
+      archivePath: `${projectName}/Attachments/${name}`,
+    })
+  }
+}
 
 export default router;
