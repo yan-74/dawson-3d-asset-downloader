@@ -9,7 +9,7 @@ router.post("/", async (req, res) => {
   try {
     const projects = await sgRequest(token, "/entity/projects/_search", {
       filters: [],
-      fields: ["id", "name", "created_at", "tags"],
+      fields: ["id", "name", "created_at", "created_by", "tags"],
     });
 
     res.json(projects);
