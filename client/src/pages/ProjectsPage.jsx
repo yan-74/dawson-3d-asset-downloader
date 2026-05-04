@@ -14,6 +14,14 @@ function formatIsoDate(isoString) {
 	}).format(date);
 }
 
+function formatTags(tagsData) {
+	const tags = Array.isArray(tagsData) ? tagsData : [];
+	return tags
+		.map((tag) => tag?.name)
+		.filter(Boolean)
+		.join(", ");
+}
+
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	const [errorMessage, setError] = useState();
 
@@ -110,6 +118,7 @@ function DisplayAllProjects({ listOfProjects }) {
 				</Link>
 			</td>
 			<td>{formatIsoDate(project?.attributes?.created_at)}</td>
+			<td>{formatTags(project?.relationships?.tags?.data)}</td>
 		</tr>
 	));
 
@@ -121,6 +130,7 @@ function DisplayAllProjects({ listOfProjects }) {
 					<th scope="col">ID</th>
 					<th scope="col">Name</th>
 					<th scope="col">Date Created</th>
+					<th scope="col">Tags</th>
 				</tr>
 			</thead>
 			<tbody>{projectRowList}</tbody>
