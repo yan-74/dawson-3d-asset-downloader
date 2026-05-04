@@ -3,6 +3,17 @@ import axios from "axios";
 import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
 
+function formatIsoDate(isoString) {
+	if (!isoString) return "";
+	const date = new Date(isoString);
+	if (Number.isNaN(date.getTime())) return "";
+	return new Intl.DateTimeFormat("en-GB", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	}).format(date);
+}
+
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	const [errorMessage, setError] = useState();
 
@@ -89,15 +100,16 @@ function AuthenticateAutodesk({ setToken, setError }) {
 }
 
 function DisplayAllProjects({ listOfProjects }) {
+	console.log(listOfProjects);
 	const projectRowList = listOfProjects.map((project) => (
 		<tr key={project.id}>
-			<td>{project["id"]}</td>
+			<td>{project?.id}</td>
 			<td>
 				<Link to={`/projects/${project.id}`}>
-					{project["attributes"]["name"]}
+					{project?.attributes?.name}
 				</Link>
 			</td>
-			<td>{project["type"]}</td>
+			<td>{formatIsoDate(project?.attributes?.created_at)}</td>
 		</tr>
 	));
 
@@ -108,7 +120,7 @@ function DisplayAllProjects({ listOfProjects }) {
 				<tr>
 					<th scope="col">ID</th>
 					<th scope="col">Name</th>
-					<th scope="col">Type</th>
+					<th scope="col">Date Created</th>
 				</tr>
 			</thead>
 			<tbody>{projectRowList}</tbody>

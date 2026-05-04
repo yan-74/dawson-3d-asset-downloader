@@ -9,7 +9,7 @@ router.post("/", async (req, res) => {
   try {
     const projects = await sgRequest(token, "/entity/projects/_search", {
       filters: [],
-      fields: ["id", "name"],
+      fields: ["id", "name", "created_at"],
     });
 
     res.json(projects);
@@ -18,6 +18,7 @@ router.post("/", async (req, res) => {
   }
 });
 
+/*
 router.get("/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -33,5 +34,6 @@ router.get("/:id", async (req, res) => {
     res.status(500).json({ error: "Failed to fetch projects" });
   }
 });
+*/
 
 export default router;
