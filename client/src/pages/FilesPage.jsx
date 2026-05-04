@@ -1,5 +1,5 @@
 import "./FilesPage.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 
@@ -47,7 +47,11 @@ function FilesPage({ token }) {
             <Link to="/">Back to Projects</Link>
             <h1>Files</h1>
 			{hasAnyFiles && (
-				<DisplayAllFiles listOfFiles={listOfFiles} listOfExtraFiles={listOfExtraFiles} />
+				<DisplayAllFiles
+					key={projectId}
+					listOfFiles={listOfFiles}
+					listOfExtraFiles={listOfExtraFiles}
+				/>
 			)}
         </section>
     );
@@ -100,31 +104,62 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 }
 
 function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
-	const combinedFiles = mergeFiles(listOfFiles, listOfExtraFiles);
+	//Add use memo to avoid recomputing the combined list on every render, only when the inputs change
+	const combinedFiles = useMemo(
+		() => mergeFiles(listOfFiles, listOfExtraFiles),
+		[listOfFiles, listOfExtraFiles]
+	);
+
+	//stores which rows are checked using a set
+	const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
+
 	console.log(combinedFiles);
-	const fileRowList = combinedFiles.map((file, index) => (
-		<tr key={file?.id ?? `row-${index}`}> 
-			<td>{file?.id}</td>
-			<td>
-				{(() => {
-					const href = buildDownloadHref(file);
-					const label = file?.name ?? file?.filename ?? "Unknown";
-					if (!href) return label;
-					return <a href={href}>{label}</a>;
-				})()}
-			</td>
-			<td>{file?.student}</td>
-			<td>.{getFileExtension(file?.filename ?? file?.name)}</td>
-			<td>{formatPlaylists(file?.playlists)}</td>
-			<td>{formatFileTags(file?.tags)}</td>
-		</tr>
-	));
+
+	const fileRowList = combinedFiles.map((file) => {
+		const rowKey = String(file.id)				
+		const isSelected = selectedRowKeys.has(rowKey);
+
+		return (
+			<tr key={rowKey}>
+				<td>
+					<input
+						type="checkbox"
+						checked={isSelected}
+						onChange={(e) => {
+							setSelectedRowKeys((prev) => {
+								//clones previous set, then add or remove current row based on whether checkbox is being checked or unchecked
+								const next = new Set(prev);
+								if (e.target.checked) next.add(rowKey);
+								else next.delete(rowKey);
+								return next;
+							});
+						}}
+						aria-label={`Select ${file?.name ?? file?.filename ?? "file"}`}
+					/>
+				</td>
+				<td>{file?.id}</td>
+				<td>
+					{(() => {
+						const href = buildDownloadHref(file);
+						const label = file?.name ?? file?.filename ?? "Unknown";
+						if (!href) return label;
+						return <a href={href}>{label}</a>;
+					})()}
+				</td>
+				<td>{file?.student}</td>
+				<td>.{getFileExtension(file?.filename ?? file?.name)}</td>
+				<td>{formatPlaylists(file?.playlists)}</td>
+				<td>{formatFileTags(file?.tags)}</td>
+			</tr>
+		);
+	});
 
 	return (
 		<table>
 			<caption>All Files</caption>
 			<thead>
 				<tr>
+					<th scope="col">Select</th>
 					<th scope="col">ID</th>
 					<th scope="col">File Name</th>
 					<th scope="col">Created By</th>
