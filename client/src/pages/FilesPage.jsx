@@ -67,6 +67,14 @@ function formatFileTags(tags) {
 	return tags.join(", ");
 }
 
+function getFileExtension(filename) {
+	if (!filename) return "N/A";
+	const clean = String(filename).split("?")[0].split("#")[0];
+	const lastDotIndex = clean.lastIndexOf(".");
+	if (lastDotIndex <= 0 || lastDotIndex === clean.length - 1) return "N/A";
+	return clean.slice(lastDotIndex + 1).toLowerCase();
+}
+
 function mergeFiles(listOfFiles, listOfExtraFiles) {
 	const files = Array.isArray(listOfFiles) ? listOfFiles : [];
 	const extraFiles = Array.isArray(listOfExtraFiles) ? listOfExtraFiles : [];
@@ -100,6 +108,7 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 					return <a href={href}>{label}</a>;
 				})()}
 			</td>
+			<td>.{getFileExtension(file?.filename ?? file?.name)}</td>
 			<td>{file?.student}</td>
 			<td>{formatFileTags(file?.tags)}</td>
 		</tr>
@@ -112,6 +121,7 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 				<tr>
 					<th scope="col">ID</th>
 					<th scope="col">File Name</th>
+					<th scope="col">Type</th>
 					<th scope="col">Created By</th>
 					<th scope="col">Tags</th>
 				</tr>

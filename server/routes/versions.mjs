@@ -29,7 +29,7 @@ router.post("/:projectId", async (req, res) => {
             //useful for crosschecking with attachment endpoint
             attachmentId: version.attributes.sg_uploaded_movie.id,
             student: version.relationships.user.data?.name ?? null,
-  			tags: (version.relationships.tags?.data ?? []).map(tag => tag.attributes.name)
+  			    tags: (version.relationships.tags?.data ?? []).map(tag => tag.attributes.name)
         }));
 
     res.json({count: output.length, data: output});
