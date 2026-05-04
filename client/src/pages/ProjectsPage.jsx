@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
@@ -6,12 +6,34 @@ import "./ProjectsPage.css";
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	const [errorMessage, setError] = useState();
 
+	useEffect(() => {
+		if (!token) return;
+		let ignore = false;
+		(async () => {
+			try {
+				const response = await axios.post("/api/v1/projects/", null, {
+					headers: { Authorization: token },
+				});
+				if (ignore) return;
+				const { data } = response.data;
+				setListOfProjects(Array.isArray(data) ? data : []);
+			} catch (error) {
+				if (ignore) return;
+				console.log(error);
+			}
+		})();
+
+		//cleanup function in-case the component unmounts before the async function finishes
+		return () => {
+			ignore = true;
+		};
+	}, [token, setListOfProjects]);
+
 	return (
 		<section>
 			<h1>Authenticate to autodesk</h1>
 			{errorMessage && <p>Error: {errorMessage}</p>}
 			<AuthenticateAutodesk setToken={setToken} setError={setError} />
-			<FetchAllProjects token={token} setListOfProjects={setListOfProjects} />
 			{/* <FetchAllVersion token={token} /> */}
 			{/* <FetchAttachments token={token} /> */}
 			{listOfProjects.length > 0 && (
@@ -62,29 +84,6 @@ function AuthenticateAutodesk({ setToken, setError }) {
 				<input name="password" id="password" type="password" />
 				<button type="submit">submit</button>
 			</form>
-		</section>
-	);
-}
-
-function FetchAllProjects({ token, setListOfProjects }) {
-	const fetchAllProjects = async () => {
-		axios
-			.post("/api/v1/projects/", null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				const { data } = response.data;
-				setListOfProjects(data);
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<button onClick={fetchAllProjects}>Fetch all Projects</button>
 		</section>
 	);
 }
