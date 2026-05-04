@@ -1,4 +1,6 @@
 import express from "express";
+import axios from "axios";
+import archiver from "archiver";
 import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
@@ -51,9 +53,42 @@ router.get("/:projectId/download", async (req, res) => {
     addVersions(versions, files, projectName, coveredIds);
     addAttachments(attachments, files, projectName, coveredIds);
 
-    res.json(projects);
+    if (files.length === 0) {
+      return res.status(404).json({ error: "No downloadable files found for this project" });
+    }
+
+    //set headers for zip file download
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${projectName}.zip"`);
+
+    // archiver code referenced from: https://www.archiverjs.com/docs/quickstart/
+
+    //create archive & set compression level
+    const archive = archiver('zip', { zlib: { level: 6 } });
+    //pipe archive data to response
+    archive.pipe(res);
+
+    for (const { url, archivePath } of files) {
+      try{
+        const parsedUrl = new URL(url);
+        if(!parsedUrl.hostname.includes("amazonaws.com")) continue; //skip non-aws urls for security
+        //fetch s3 file as stream
+        const upstream = await axios.get(parsedUrl.toString(), {
+          responseType: 'stream',
+        }); 
+        //append to zip archive with correct path
+        archive.append(upstream.data, { name: archivePath });
+      } catch (error) {
+        console.error(`Skipping ${archivePath}:`, error.message);
+      }
+    }
+    //done appending files, finalize the archive
+    await archive.finalize();
   } catch (error) {
-    res.status(500).json({ error: "Failed to fetch projects" });
+    console.error(error.response?.data || error.message);
+    if(!res.headersSent){
+      res.status(500).json({ error: "Failed to download projects" });
+    }
   }
 });
 
