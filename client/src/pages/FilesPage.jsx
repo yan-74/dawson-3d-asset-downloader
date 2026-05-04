@@ -62,6 +62,11 @@ function buildDownloadHref(file) {
 	return `/api/v1/attachments/download?${params.toString()}`;
 }
 
+function formatFileTags(tags) {
+	if (!Array.isArray(tags) || tags.length === 0) return "N/A";
+	return tags.join(", ");
+}
+
 function mergeFiles(listOfFiles, listOfExtraFiles) {
 	const files = Array.isArray(listOfFiles) ? listOfFiles : [];
 	const extraFiles = Array.isArray(listOfExtraFiles) ? listOfExtraFiles : [];
@@ -83,7 +88,7 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 
 function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 	const combinedFiles = mergeFiles(listOfFiles, listOfExtraFiles);
-
+	console.log(combinedFiles);
 	const fileRowList = combinedFiles.map((file, index) => (
 		<tr key={file?.id ?? `row-${index}`}> 
 			<td>{file?.id}</td>
@@ -96,6 +101,7 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 				})()}
 			</td>
 			<td>{file?.student}</td>
+			<td>{formatFileTags(file?.tags)}</td>
 		</tr>
 	));
 
@@ -105,8 +111,9 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 			<thead>
 				<tr>
 					<th scope="col">ID</th>
-					<th scope="col">Name</th>
-					<th scope="col">Student</th>
+					<th scope="col">File Name</th>
+					<th scope="col">Created By</th>
+					<th scope="col">Tags</th>
 				</tr>
 			</thead>
 			<tbody>{fileRowList}</tbody>
