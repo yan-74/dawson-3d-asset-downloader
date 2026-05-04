@@ -1,5 +1,5 @@
 import "./FilesPage.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
 
@@ -9,12 +9,43 @@ function FilesPage({ token }) {
     const [listOfFiles, setListOfFiles] = useState([]);
     const [listOfExtraFiles, setListOfExtraFiles] = useState([]);
 	const hasAnyFiles = listOfFiles.length > 0 || listOfExtraFiles.length > 0;
+
+	useEffect(() => {
+		if (!token || !projectId) return;
+		let ignore = false;
+
+		(async () => {
+			try {
+				const [versionsResponse, extraFilesResponse] = await Promise.all([
+					axios.post(`/api/v1/versions/${projectId}`, null, {
+						headers: { Authorization: token },
+					}),
+					axios.post(`/api/v1/attachments/${projectId}/crossreference`, null, {
+						headers: { Authorization: token },
+					}),
+				]);
+				if (ignore) return;
+
+				const versions = versionsResponse?.data?.data;
+				setListOfFiles(Array.isArray(versions) ? versions : []);
+
+				const missingFiles = extraFilesResponse?.data?.missingFiles ?? [];
+				setListOfExtraFiles(Array.isArray(missingFiles) ? missingFiles : []);
+			} catch (error) {
+				if (ignore) return;
+				console.log(error);
+			}
+		})();
+
+		return () => {
+			ignore = true;
+		};
+	}, [token, projectId]);
+
     return (
         <section>
             <Link to="/">Back to Projects</Link>
             <h1>Files</h1>
-            <FetchAllFiles token={token} setListOfFiles={setListOfFiles} projectId={projectId} />
-            <FetchExtraFiles token={token} setListOfExtraFiles={setListOfExtraFiles} projectId={projectId} />
 			{hasAnyFiles && (
 				<DisplayAllFiles listOfFiles={listOfFiles} listOfExtraFiles={listOfExtraFiles} />
 			)}
@@ -29,51 +60,6 @@ function buildDownloadHref(file) {
 	const filename = file?.filename ?? file?.name ?? "download";
 	const params = new URLSearchParams({ url, filename });
 	return `/api/v1/attachments/download?${params.toString()}`;
-}
-
-function FetchAllFiles({ token, setListOfFiles, projectId }) {
-	const fetchAllFiles = async () => {
-		axios
-			.post(`/api/v1/versions/${projectId}`, null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				const { data } = response.data;
-				setListOfFiles(data);
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<button onClick={fetchAllFiles}>Fetch all Files</button>
-		</section>
-	);
-}
-
-function FetchExtraFiles({ token, setListOfExtraFiles, projectId }) {
-	const fetchExtraFiles = async () => {
-		axios
-			.post(`/api/v1/attachments/${projectId}/crossreference`, null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				setListOfExtraFiles(response.data?.missingFiles ?? []);
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<button onClick={fetchExtraFiles}>Fetch Extra Files</button>
-		</section>
-	);
 }
 
 function mergeFiles(listOfFiles, listOfExtraFiles) {
