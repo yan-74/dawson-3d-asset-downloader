@@ -175,11 +175,28 @@ function DownloadProject({ project, token, onClose }){
 
 function DisplayAllProjects({ listOfProjects, token }) {
 	const [downloadProject, setDownloadProject] = useState(null);
+	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
 
 	console.log(listOfProjects);
 	console.log("download project:", downloadProject);
 	const projectRowList = listOfProjects.map((project) => (
 		<tr key={project.id}>
+			<td>
+				<input
+					type="checkbox"
+					checked={selectedProjectKeys.has(String(project.id))}
+					onChange={(e) => {
+						setSelectedProjectKeys((prev) => {
+							const next = new Set(prev);
+							const rowKey = String(project.id);
+							if (e.target.checked) next.add(rowKey);
+							else next.delete(rowKey);
+							return next;
+						});
+					}}
+					aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
+				/>
+			</td>
 			<td>{project?.id}</td>
 			<td>
 				<Link to={`/projects/${project.id}`}>
@@ -203,6 +220,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 				<caption>All Projects</caption>
 				<thead>
 					<tr>
+						<th scope="col">Select</th>
 						<th scope="col">Project ID</th>
 						<th scope="col">Project Name</th>
 						<th scope="col">Created By</th>
