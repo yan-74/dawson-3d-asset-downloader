@@ -23,7 +23,7 @@ router.post("/", async (req, res) => {
 // Download entire project as a nested zip
 // POST /api/v1/projects/:projectId/download
 // Body: { projectName: string }
-router.get("/:projectId/download", async (req, res) => {
+router.post("/:projectId/download", async (req, res) => {
   const token = req.headers.authorization;
   const { projectId } = req.params;
   const projectName = req.body.projectName || `project_${projectId}`;
@@ -100,7 +100,7 @@ function addVersions(versions, files, projectName, coveredIds){
 
     //getting names for subdirectories
     const student = version.relationships.user.data?.name ?? "Unknown";
-    const tags = (version.relationships.tags?.data ?? []).map(tag => tag.name).join("_") || "NoTags";
+    const tags = (version.relationships.tags?.data ?? []).map(tag => tag.name);
     //if multiple tags, use first one as folder name
     const tagFolder = tags.length > 0 ? tags[0] : "Untagged";
     const filename = movie.name ?? "untitled";
