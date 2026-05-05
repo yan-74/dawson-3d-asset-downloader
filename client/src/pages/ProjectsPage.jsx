@@ -173,9 +173,92 @@ function DownloadProject({ project, token, onClose }){
 	);
 }
 
+function DownloadSelectedProjects({ projects, token, onClose }){
+	const [isDownloading, setIsDownloading] = useState(false);
+	const [error, setError] = useState(null);
+	const [currentIndex, setCurrentIndex] = useState(0);
+
+	const total = Array.isArray(projects) ? projects.length : 0;
+
+	const handleDownload = async () => {
+		if (!total || isDownloading) return;
+		setIsDownloading(true);
+		setError(null);
+		setCurrentIndex(0);
+
+		try {
+			for (let i = 0; i < total; i++) {
+				const project = projects[i];
+				const projectName = project?.attributes?.name ?? `project_${project?.id}`;
+
+				const response = await fetch(`/api/v1/projects/${project.id}/download`, {
+					method: "POST",
+					headers: {
+						Authorization: token,
+						"Content-Type": "application/json",
+					},
+					//send project name in body to be used as zip filename on backend
+					body: JSON.stringify({ projectName }),
+				});
+
+				if (!response.ok) throw new Error(`Download failed: ${response.statusText}`);
+
+				const blob = await response.blob();
+				const a = document.createElement("a");
+				//create temporary object URL from blob that a tag points to
+				a.href = URL.createObjectURL(blob);
+				a.download = `${projectName}.zip`;
+				//simulate click to trigger download
+				a.click();
+				URL.revokeObjectURL(a.href);
+				a.remove();
+
+				setCurrentIndex(i + 1);
+				// small pause so browser has time to start download
+				// keeps downloads from clobbering one another in some browsers
+				// 250ms was chosen as a pragmatic default
+				// adjust if you need faster throughput
+				// eslint-disable-next-line no-await-in-loop
+				await new Promise((resolve) => setTimeout(resolve, 250));
+			}
+		} catch (err) {
+			setError("Batch download failed");
+			console.error("Batch download failed", err);
+		} finally {
+			setIsDownloading(false);
+		}
+	};
+
+	return (
+		<div className="modal-overlay">
+			<div className="modal">
+				<h2>Download Selected Projects</h2>
+				<p>Downloads {total} selected project(s) as individual ZIP files.</p>
+				<p className="modal-folder-preview">{currentIndex > 0 ? `Downloading ${currentIndex} of ${total}` : "Ready"}</p>
+				{error && <p className="modal-error">{error}</p>}
+				<div className="modal-actions">
+					<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
+						Cancel
+					</button>
+					<button onClick={handleDownload} disabled={isDownloading || total === 0}>
+						{isDownloading ? "Downloading..." : "Download Selected"}
+					</button>
+				</div>
+			</div>
+		</div>
+	);
+}
+
 function DisplayAllProjects({ listOfProjects, token }) {
 	const [downloadProject, setDownloadProject] = useState(null);
 	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
+	const [downloadSelectedOpen, setDownloadSelectedOpen] = useState(false);
+
+	const selectedProjects = listOfProjects.filter((project) =>
+		selectedProjectKeys.has(String(project.id)),
+	);
+
+
 
 	console.log(listOfProjects);
 	console.log("download project:", downloadProject);
@@ -216,6 +299,14 @@ function DisplayAllProjects({ listOfProjects, token }) {
 
 	return (
 		<>
+			<div>
+				<button
+					onClick={() => setDownloadSelectedOpen(true)}
+					disabled={selectedProjects.length === 0}
+				>
+					Download Selected Projects
+				</button>
+			</div>
 			<table>
 				<caption>All Projects</caption>
 				<thead>
@@ -237,6 +328,13 @@ function DisplayAllProjects({ listOfProjects, token }) {
 					project={downloadProject}
 					token={token}
 					onClose={() => setDownloadProject(null)}
+				/>
+			)}
+			{downloadSelectedOpen && (
+				<DownloadSelectedProjects
+					projects={selectedProjects}
+					token={token}
+					onClose={() => setDownloadSelectedOpen(false)}
 				/>
 			)}
 		</>
