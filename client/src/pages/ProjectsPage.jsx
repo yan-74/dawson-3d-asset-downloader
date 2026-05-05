@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
+import "./Modal.css";
 
 function formatIsoDate(isoString) {
 	if (!isoString) return "";
@@ -53,10 +54,8 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 			<h1>Authenticate to autodesk</h1>
 			{errorMessage && <p>Error: {errorMessage}</p>}
 			<AuthenticateAutodesk setToken={setToken} setError={setError} />
-			{/* <FetchAllVersion token={token} /> */}
-			{/* <FetchAttachments token={token} /> */}
 			{listOfProjects.length > 0 && (
-				<DisplayAllProjects listOfProjects={listOfProjects} />
+				<DisplayAllProjects listOfProjects={listOfProjects} token={token} />
 			)}
 		</section>
 	);
@@ -107,8 +106,78 @@ function AuthenticateAutodesk({ setToken, setError }) {
 	);
 }
 
-function DisplayAllProjects({ listOfProjects }) {
+function DownloadProject({ project, token, onClose }){
+	const [isDownloading, setIsDownloading] = useState(false);
+	const [error, setError] = useState(null);
+	
+	const projectName = project?.attributes?.name ?? `project_${project?.id}`;
+
+	//download code referenced from: https://stackoverflow.com/questions/50694881/how-to-download-file-in-react-js
+	const handleDownload = async () => {
+		setIsDownloading(true);
+		setError(null);
+		try{
+			const response = await fetch(`/api/v1/projects/${project.id}/download`, {
+				method: "POST",
+				headers: {
+					Authorization: token,
+					"Content-Type": "application/json"
+				},
+				//send project name in body to be used as zip filename on backend
+				body: JSON.stringify({ projectName })
+			});
+
+			if(!response.ok) throw new Error(`Download failed: ${response.statusText}`);
+
+			//create blob from response
+			const blob = await response.blob();
+			const a = document.createElement("a");
+			//create temporary object URL from blob that a tag points to
+			a.href = URL.createObjectURL(blob);
+			a.download = `${projectName}.zip`;
+			//simulate click to trigger download
+			a.click();
+			URL.revokeObjectURL(a.href);
+			a.remove();
+			onClose();
+
+		} catch (error){
+			setError("Download failed");
+			console.error("Download failed", error);
+		} finally{
+			setIsDownloading(false);
+		}
+	}
+	return (
+		<div className="modal-overlay">
+			<div className="modal">
+				<h2>Download Project</h2>
+				<p>
+					Downloads all assets for <strong>{projectName}</strong> as a ZIP file,
+					organized by student, tag, and file type.
+				</p>
+				<p className="modal-folder-preview">
+					📁 {projectName} / Student / Tag / FileType / filename
+				</p>
+				{error && <p className="modal-error">{error}</p>}
+				<div className="modal-actions">
+					<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
+						Cancel
+					</button>
+					<button onClick={handleDownload} disabled={isDownloading}>
+						{isDownloading ? "Downloading..." : "Download Project"}
+					</button>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function DisplayAllProjects({ listOfProjects, token }) {
+	const [downloadProject, setDownloadProject] = useState(null);
+
 	console.log(listOfProjects);
+	console.log("download project:", downloadProject);
 	const projectRowList = listOfProjects.map((project) => (
 		<tr key={project.id}>
 			<td>{project?.id}</td>
@@ -120,80 +189,40 @@ function DisplayAllProjects({ listOfProjects }) {
 			<td>{project?.relationships?.created_by?.data?.name}</td>
 			<td>{formatIsoDate(project?.attributes?.created_at)}</td>
 			<td>{formatTags(project?.relationships?.tags?.data)}</td>
+			<td>
+				<button onClick={() => setDownloadProject(project)}>
+					Download Project
+				</button>
+			</td>
 		</tr>
 	));
 
 	return (
-		<table>
-			<caption>All Projects</caption>
-			<thead>
-				<tr>
-					<th scope="col">Project ID</th>
-					<th scope="col">Project Name</th>
-					<th scope="col">Created By</th>
-					<th scope="col">Date Created</th>
-					<th scope="col">Tags</th>
-				</tr>
-			</thead>
-			<tbody>{projectRowList}</tbody>
-		</table>
+		<>
+			<table>
+				<caption>All Projects</caption>
+				<thead>
+					<tr>
+						<th scope="col">Project ID</th>
+						<th scope="col">Project Name</th>
+						<th scope="col">Created By</th>
+						<th scope="col">Date Created</th>
+						<th scope="col">Tags</th>
+						<th scope="col">Download</th>
+					</tr>
+				</thead>
+				<tbody>{projectRowList}</tbody>
+			</table>
+
+			{downloadProject && (
+				<DownloadProject
+					project={downloadProject}
+					token={token}
+					onClose={() => setDownloadProject(null)}
+				/>
+			)}
+		</>
 	);
 }
-
-/*function FetchAllVersion({ token }) {
-	const fetchVersions = async (formData) => {
-		axios
-			.post(`/api/v1/versions/${formData.get("projectid")}`, null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<h1>Fetch Versions</h1>
-			<form action={fetchVersions} method="POST">
-				<label htmlFor="projectid">Enter project id:</label>
-				<input name="projectid" id="projectid" />
-				<button type="submit">submit</button>
-			</form>
-		</section>
-	);
-}
-
-function FetchAttachments({ token }) {
-	const fetchVersions = async (formData) => {
-		axios
-			.post(
-				`/api/v1/attachments/${formData.get("projectid")}/crossreference`,
-				null,
-				{
-					headers: { Authorization: token },
-				},
-			)
-			.then(function (response) {
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<h1>Fetch Attachment</h1>
-			<form action={fetchVersions} method="POST">
-				<label htmlFor="projectid">Enter project id:</label>
-				<input name="projectid" id="projectid" />
-				<button type="submit">submit</button>
-			</form>
-		</section>
-	);
-}*/
 
 export default ProjectsPage;
