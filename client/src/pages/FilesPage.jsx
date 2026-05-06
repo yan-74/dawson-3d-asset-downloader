@@ -49,6 +49,7 @@ function FilesPage({ token }) {
 			{hasAnyFiles && (
 				<DisplayAllFiles
 					key={projectId}
+					token={token}
 					listOfFiles={listOfFiles}
 					listOfExtraFiles={listOfExtraFiles}
 				/>
@@ -105,7 +106,7 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 
 //Download Modal - combine zip & sequential downloads because it's one menu with both options
 
-function DownloadFiles({ selectedFiles, onClose}){
+function DownloadFiles({ selectedFiles, token, onClose}){
 	//set in input field by user
 	const [zipName, setZipName] = useState("");
 	const [isDownloading, setIsDownloading] = useState(false);
@@ -125,6 +126,7 @@ function DownloadFiles({ selectedFiles, onClose}){
 			const response = await fetch("/api/v1/attachments/download/zip", {
 				method: "POST",
 				headers: {
+					Authorization: token,
 					"Content-Type": "application/json"
 				},
 				body: JSON.stringify({ files, zipName: name })
@@ -212,7 +214,7 @@ function DownloadFiles({ selectedFiles, onClose}){
 	);
 }
 
-function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
+function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	//Add use memo to avoid recomputing the combined list on every render, only when the inputs change
 	const combinedFiles = useMemo(
 		() => mergeFiles(listOfFiles, listOfExtraFiles),
@@ -221,8 +223,13 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 
 	//stores which rows are checked using a set
 	const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
+	const [showDownloadModal, setShowDownloadModal] = useState(false);
 
 	console.log(combinedFiles);
+
+	const selectedFiles = combinedFiles.filter((f) =>
+		selectedRowKeys.has(String(f.id))
+	);
 
 	const fileRowList = combinedFiles.map((file) => {
 		const rowKey = String(file.id)				
@@ -264,21 +271,40 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 	});
 
 	return (
-		<table>
-			<caption>All Files</caption>
-			<thead>
-				<tr>
-					<th scope="col">Select</th>
-					<th scope="col">ID</th>
-					<th scope="col">File Name</th>
-					<th scope="col">Created By</th>
-					<th scope="col">Type</th>
-					<th scope="col">Playlist</th>
-					<th scope="col">Tags</th>
-				</tr>
-			</thead>
-			<tbody>{fileRowList}</tbody>
-		</table>
+		<>
+			<div>
+				<p>{selectedRowKeys.size} selected</p>
+				<button
+					onClick={() => setShowDownloadModal(true)}
+					disabled={selectedFiles.length === 0}
+				>
+					Download Selected Files
+				</button>
+			</div>
+			<table>
+				<caption>All Files</caption>
+				<thead>
+					<tr>
+						<th scope="col">Select</th>
+						<th scope="col">ID</th>
+						<th scope="col">File Name</th>
+						<th scope="col">Created By</th>
+						<th scope="col">Type</th>
+						<th scope="col">Playlist</th>
+						<th scope="col">Tags</th>
+					</tr>
+				</thead>
+				<tbody>{fileRowList}</tbody>
+			</table>
+
+			{showDownloadModal && (
+				<DownloadFiles
+					selectedFiles={selectedFiles}
+					token={token}
+					onClose={() => setShowDownloadModal(false)}
+				/>
+			)}
+		</>
 	);
 }
 
