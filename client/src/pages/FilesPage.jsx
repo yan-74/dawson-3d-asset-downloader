@@ -103,6 +103,27 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 	return merged;
 }
 
+function BatchDownloadFiles({ selectedFiles, onClose}){
+	//set in input field by user
+	const [zipName, setZipName] = useState("");
+	
+}
+
+function handleZipDownload (selectedFiles, zipName){
+	const name = zipName.trim() || "project-assets";
+	try{
+		//map selected files into format for project downloads endpoint
+		const files = selectedFiles.map(file => ({
+			url: file.url,
+			filename: file.filename ?? file.name ?? "untitled"
+		}));
+		
+		const res = await fetch("/api/v1/attachments")
+	} catch (error){
+		console.error(error);
+	}
+}
+
 function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 	//Add use memo to avoid recomputing the combined list on every render, only when the inputs change
 	const combinedFiles = useMemo(
