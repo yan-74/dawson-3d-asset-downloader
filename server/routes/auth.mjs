@@ -24,7 +24,7 @@ router.post('/me', async (req, res) => {
       },
     )
 
-    res.json(response.access_token)
+    res.json(response.data.access_token)
   }catch(err){
     return res.status(400).json({error: 'Could not authenticate', message: err})
   }
