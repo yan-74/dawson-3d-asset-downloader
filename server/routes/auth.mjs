@@ -1,8 +1,17 @@
 import express from "express"
 import axios from "axios";
-
+import crypto from "crypto"
 
 const router = express.Router()
+// PLEASE SET THE SECRET IN THE ENV FILE
+const HMAC_SECRET = process.env.HMAC_SECRET
+
+function computeUsernameHash(username){
+  return crypto.createHmac('sha256', HMAC_SECRET)
+    .update(username)
+    .digest('hex');
+}
+
 
 router.post('/me', async (req, res) => {
   const username = req.body.username;
