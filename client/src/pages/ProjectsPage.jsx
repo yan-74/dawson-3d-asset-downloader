@@ -71,16 +71,14 @@ function AuthenticateAutodesk({ setToken, setError }) {
 	const authenticate = async (formData) => {
 		axios
 			.post(
-				"https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
+				"/api/v1/auth/me",
 				{
 					username: formData.get("username"),
 					password: formData.get("password"),
-					grant_type: "password",
 				},
 				{
 					headers: {
-						"Content-Type": "application/x-www-form-urlencoded",
-						Accept: "application/json",
+						"Content-Type":"application/json",
 					},
 				},
 			)
