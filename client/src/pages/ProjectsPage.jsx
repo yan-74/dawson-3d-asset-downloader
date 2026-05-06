@@ -220,6 +220,7 @@ function DownloadSelectedProjects({ projects, token, onClose }){
 				// adjust if you need faster throughput
 				await new Promise((resolve) => setTimeout(resolve, 250));
 			}
+			onClose();
 		} catch (err) {
 			setError("Batch download failed");
 			console.error("Batch download failed", err);
