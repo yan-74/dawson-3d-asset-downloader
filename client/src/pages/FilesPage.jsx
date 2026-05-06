@@ -225,7 +225,15 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 
-	console.log(combinedFiles);
+	const allSelected = combinedFiles.length > 0 && selectedRowKeys.size === combinedFiles.length;
+	//when all files are selected, toggle select all will clear selection, otherwise it will select all files
+	const toggleSelectAll = () => {
+		if (allSelected) {
+			setSelectedRowKeys(new Set());
+		} else {
+			setSelectedRowKeys(new Set(combinedFiles.map((file) => String(file.id))));
+		}
+	};
 
 	const selectedFiles = combinedFiles.filter((f) =>
 		selectedRowKeys.has(String(f.id))
@@ -285,6 +293,14 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 				<caption>All Files</caption>
 				<thead>
 					<tr>
+						<th scope="col">
+							<input
+								type="checkbox"
+								checked={allSelected}
+								onChange={toggleSelectAll}
+								aria-label="Select all files"
+							/>
+						</th>
 						<th scope="col">Select</th>
 						<th scope="col">ID</th>
 						<th scope="col">File Name</th>
