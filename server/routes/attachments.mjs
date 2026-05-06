@@ -64,10 +64,10 @@ router.post("/download/zip", async (req, res) => {
     return res.status(400).json({ error: "No files provided" });
   }
 
-  const zipName = zipName ? `${zipName}` : "files";
+  const safeName = zipName ? `${zipName}` : "files";
   //set headers for zip file download
   res.setHeader('Content-Type', 'application/zip');
-  res.setHeader('Content-Disposition', `attachment; filename="${zipName}.zip"`);
+  res.setHeader('Content-Disposition', `attachment; filename="${safeName}.zip"`);
 
   // archiver code referenced from: https://www.archiverjs.com/docs/quickstart/
   
@@ -85,7 +85,7 @@ router.post("/download/zip", async (req, res) => {
         responseType: 'stream',
       }); 
       //append to zip archive with correct path
-      archive.append(upstream.data, { name: `${zipName}/${filename}` });
+      archive.append(upstream.data, { name: `${safeName}/${filename}` });
     } catch (error) {
       console.error(`Skipping ${filename}:`, error.message);
     }
