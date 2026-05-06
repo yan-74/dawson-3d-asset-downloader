@@ -4,13 +4,13 @@ import axios from "axios";
 
 const router = express.Router()
 
-router.post('/authme', async (req, res) => {
+router.post('/me', async (req, res) => {
   const username = req.body.username;
   const password = req.body.password;
 
   try{
     const response = await axios.post(
-      "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
+      "/api/v1/versions/",
       {
         username: username,
         password: password,
@@ -44,3 +44,5 @@ router.post('/authme', async (req, res) => {
 //   const buffer = Buffer.from(parts, 'base64')
 //   return JSON.parse(buffer)
 // }
+
+export default router;

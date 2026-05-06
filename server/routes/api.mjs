@@ -1,12 +1,15 @@
 import projectsRouter from './projects.mjs'
 import versionsRouter from './versions.mjs'
 import attachmentsRouter from './attachments.mjs'
+import authRouter from './auth.mjs'
 import express from 'express'
 
 // mini program for api middleware
 const router = express.Router();
 
 export default router;
+
+router.use('/v1/auth', authRouter)
 
 //validates authorisation header
 router.use((req, res, next) =>{
