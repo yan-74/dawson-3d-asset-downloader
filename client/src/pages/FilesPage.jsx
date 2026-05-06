@@ -1,8 +1,8 @@
-import "./FilesPage.css";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
-
+import "./FilesPage.css";
+import "./Modal.css";
 
 function FilesPage({ token }) {
     const { projectId } = useParams();
@@ -103,25 +103,54 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 	return merged;
 }
 
-function BatchDownloadFiles({ selectedFiles, onClose}){
+//Download Modal - combine zip & sequential downloads because it's one menu with both options
+
+function DownloadFiles({ selectedFiles, onClose}){
 	//set in input field by user
 	const [zipName, setZipName] = useState("");
+	const [isDownloading, setIsDownloading] = useState(false);
+	const [error, setError] = useState(null);
 	
-}
+	const handleZipDownload = async () => {
+		const name = zipName.trim() || "project-assets";
+		setIsDownloading(true);
+		setError(null);
+		try{
+			//map selected files into format for project downloads endpoint
+			const files = selectedFiles.map(file => ({
+				url: file.url,
+				filename: file.filename ?? file.name ?? "untitled"
+			}));
+			
+			const response = await fetch("/api/v1/attachments/download/zip", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json"
+				},
+				body: JSON.stringify({ files, zipName: name })
+			});
 
-function handleZipDownload (selectedFiles, zipName){
-	const name = zipName.trim() || "project-assets";
-	try{
-		//map selected files into format for project downloads endpoint
-		const files = selectedFiles.map(file => ({
-			url: file.url,
-			filename: file.filename ?? file.name ?? "untitled"
-		}));
-		
-		const res = await fetch("/api/v1/attachments")
-	} catch (error){
-		console.error(error);
-	}
+			if (!response.ok) throw new Error(`Download failed: ${response.statusText}`);
+
+			const blob = await response.blob();
+			const a = document.createElement("a");
+			//create temporary object URL from blob that a tag points to
+			a.href = URL.createObjectURL(blob);
+			a.download = `${name}.zip`;
+			//simulate click to trigger download
+			a.click();
+			URL.revokeObjectURL(a.href);
+			a.remove();
+			onClose();
+		} catch (error){
+			setError("Zip download failed");
+			console.error("Zip download failed", error);
+		} finally {
+			setIsDownloading(false);
+		}
+	};
+
+	
 }
 
 function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
