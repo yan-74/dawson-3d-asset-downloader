@@ -150,7 +150,66 @@ function DownloadFiles({ selectedFiles, onClose}){
 		}
 	};
 
-	
+	const handleSequentialDownload = async () => {
+		setIsDownloading(true);
+		//for sequential downloads use same method as zip download but trigger individual downloads for each file instead of one blob
+		for (const file of selectedFiles) {
+			const href = buildDownloadHref(file);
+			if (!href) continue;
+			const a = document.createElement("a");
+			a.href = href;
+			a.download = file.filename ?? file.name ?? "file";
+			a.click();
+			//small delay to avoid overwhelming the browser with multiple download prompts at once - adjust as needed
+			await new Promise((resolve) => setTimeout(resolve, 300));
+		}
+		setIsDownloading(false);
+		onClose();
+	}
+
+	return(
+		<div className="modal-overlay">
+			<div className="modal">
+				<h2>Download Options</h2>
+				<p>{selectedFiles.length} file{selectedFiles.length !== 1 ? "s" : ""} selected</p>
+
+				<hr />
+
+				<section className="modal-section">
+					<h3>Download individually</h3>
+					<p>Files will be downloaded one by one to your default downloads folder.</p>
+					<button onClick={handleSequentialDownload} disabled={isDownloading}>
+						Download Files Individually
+					</button>
+				</section>
+
+				<hr />
+
+				<section className="modal-section">
+					<h3>Download as Zip</h3>
+					<p>All files will be combined into a single zip file for download.</p>
+					<label htmlFor="zip-name">Zip folder name:</label>
+					<input
+						type="text"
+						id="zip-name"
+						value={zipName}
+						onChange={(e) => setZipName(e.target.value)}
+						placeholder="eg. project-assets"
+					/>
+					{error && <p className="modal-error">{error}</p>}
+					<button onClick={handleZipDownload} disabled={isDownloading}>
+						{isDownloading ? "Downloading..." : "Download as ZIP"}
+					</button>
+				</section>
+				
+				<hr />
+
+				<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
+					Cancel
+				</button>
+			</div>
+		</div>
+	);
 }
 
 function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
