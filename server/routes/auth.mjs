@@ -10,7 +10,7 @@ router.post('/me', async (req, res) => {
 
   try{
     const response = await axios.post(
-      "/api/v1/versions/",
+      "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
       {
         username: username,
         password: password,
