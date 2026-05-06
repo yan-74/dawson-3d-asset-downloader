@@ -218,7 +218,6 @@ function DownloadSelectedProjects({ projects, token, onClose }){
 				// keeps downloads from clobbering one another in some browsers
 				// 250ms was chosen as a pragmatic default
 				// adjust if you need faster throughput
-				// eslint-disable-next-line no-await-in-loop
 				await new Promise((resolve) => setTimeout(resolve, 250));
 			}
 		} catch (err) {
