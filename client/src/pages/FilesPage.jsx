@@ -1,8 +1,8 @@
-import "./FilesPage.css";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
-
+import "./FilesPage.css";
+import "./Modal.css";
 
 function FilesPage({ token }) {
     const { projectId } = useParams();
@@ -49,6 +49,7 @@ function FilesPage({ token }) {
 			{hasAnyFiles && (
 				<DisplayAllFiles
 					key={projectId}
+					token={token}
 					listOfFiles={listOfFiles}
 					listOfExtraFiles={listOfExtraFiles}
 				/>
@@ -103,7 +104,117 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 	return merged;
 }
 
-function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
+//Download Modal - combine zip & sequential downloads because it's one menu with both options
+
+function DownloadFiles({ selectedFiles, token, onClose}){
+	//set in input field by user
+	const [zipName, setZipName] = useState("");
+	const [isDownloading, setIsDownloading] = useState(false);
+	const [error, setError] = useState(null);
+	
+	const handleZipDownload = async () => {
+		const name = zipName.trim() || "project-assets";
+		setIsDownloading(true);
+		setError(null);
+		try{
+			//map selected files into format for project downloads endpoint
+			const files = selectedFiles.map(file => ({
+				url: file.url,
+				filename: file.filename ?? file.name ?? "untitled"
+			}));
+			
+			const response = await fetch("/api/v1/attachments/download/zip", {
+				method: "POST",
+				headers: {
+					Authorization: token,
+					"Content-Type": "application/json"
+				},
+				body: JSON.stringify({ files, zipName: name })
+			});
+
+			if (!response.ok) throw new Error(`Download failed: ${response.statusText}`);
+
+			const blob = await response.blob();
+			const a = document.createElement("a");
+			//create temporary object URL from blob that a tag points to
+			a.href = URL.createObjectURL(blob);
+			a.download = `${name}.zip`;
+			//simulate click to trigger download
+			a.click();
+			URL.revokeObjectURL(a.href);
+			a.remove();
+			onClose();
+		} catch (error){
+			setError("Zip download failed");
+			console.error("Zip download failed", error);
+		} finally {
+			setIsDownloading(false);
+		}
+	};
+
+	const handleSequentialDownload = async () => {
+		setIsDownloading(true);
+		//for sequential downloads use same method as zip download but trigger individual downloads for each file instead of one blob
+		for (const file of selectedFiles) {
+			const href = buildDownloadHref(file);
+			if (!href) continue;
+			const a = document.createElement("a");
+			a.href = href;
+			a.download = file.filename ?? file.name ?? "file";
+			a.click();
+			//small delay to avoid overwhelming the browser with multiple download prompts at once - adjust as needed
+			await new Promise((resolve) => setTimeout(resolve, 300));
+		}
+		setIsDownloading(false);
+		onClose();
+	}
+
+	return(
+		<div className="modal-overlay">
+			<div className="modal">
+				<h2>Download Options</h2>
+				<p>{selectedFiles.length} file{selectedFiles.length !== 1 ? "s" : ""} selected</p>
+
+				<hr />
+
+				<section className="modal-section">
+					<h3>Download individually</h3>
+					<p>Files will be downloaded one by one to your default downloads folder.</p>
+					<button onClick={handleSequentialDownload} disabled={isDownloading}>
+						Download Files Individually
+					</button>
+				</section>
+
+				<hr />
+
+				<section className="modal-section">
+					<h3>Download as Zip</h3>
+					<p>All files will be combined into a single zip file for download.</p>
+					<label htmlFor="zip-name">Zip folder name:</label>
+					<input
+						type="text"
+						id="zip-name"
+						value={zipName}
+						onChange={(e) => setZipName(e.target.value)}
+						placeholder="eg. project-assets"
+					/>
+					{error && <p className="modal-error">{error}</p>}
+					<button onClick={handleZipDownload} disabled={isDownloading}>
+						{isDownloading ? "Downloading..." : "Download as ZIP"}
+					</button>
+				</section>
+				
+				<hr />
+
+				<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
+					Cancel
+				</button>
+			</div>
+		</div>
+	);
+}
+
+function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	//Add use memo to avoid recomputing the combined list on every render, only when the inputs change
 	const combinedFiles = useMemo(
 		() => mergeFiles(listOfFiles, listOfExtraFiles),
@@ -112,8 +223,21 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 
 	//stores which rows are checked using a set
 	const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
+	const [showDownloadModal, setShowDownloadModal] = useState(false);
 
-	console.log(combinedFiles);
+	const allSelected = combinedFiles.length > 0 && selectedRowKeys.size === combinedFiles.length;
+	//when all files are selected, toggle select all will clear selection, otherwise it will select all files
+	const toggleSelectAll = () => {
+		if (allSelected) {
+			setSelectedRowKeys(new Set());
+		} else {
+			setSelectedRowKeys(new Set(combinedFiles.map((file) => String(file.id))));
+		}
+	};
+
+	const selectedFiles = combinedFiles.filter((f) =>
+		selectedRowKeys.has(String(f.id))
+	);
 
 	const fileRowList = combinedFiles.map((file) => {
 		const rowKey = String(file.id)				
@@ -155,21 +279,48 @@ function DisplayAllFiles({ listOfFiles, listOfExtraFiles }) {
 	});
 
 	return (
-		<table>
-			<caption>All Files</caption>
-			<thead>
-				<tr>
-					<th scope="col">Select</th>
-					<th scope="col">ID</th>
-					<th scope="col">File Name</th>
-					<th scope="col">Created By</th>
-					<th scope="col">Type</th>
-					<th scope="col">Playlist</th>
-					<th scope="col">Tags</th>
-				</tr>
-			</thead>
-			<tbody>{fileRowList}</tbody>
-		</table>
+		<>
+			<div>
+				<p>{selectedRowKeys.size} selected</p>
+				<button
+					onClick={() => setShowDownloadModal(true)}
+					disabled={selectedFiles.length === 0}
+				>
+					Download Selected Files
+				</button>
+			</div>
+			<table>
+				<caption>All Files</caption>
+				<thead>
+					<tr>
+						<th scope="col">
+							<input
+								type="checkbox"
+								checked={allSelected}
+								onChange={toggleSelectAll}
+								aria-label="Select all files"
+							/>
+						</th>
+						<th scope="col">Select</th>
+						<th scope="col">ID</th>
+						<th scope="col">File Name</th>
+						<th scope="col">Created By</th>
+						<th scope="col">Type</th>
+						<th scope="col">Playlist</th>
+						<th scope="col">Tags</th>
+					</tr>
+				</thead>
+				<tbody>{fileRowList}</tbody>
+			</table>
+
+			{showDownloadModal && (
+				<DownloadFiles
+					selectedFiles={selectedFiles}
+					token={token}
+					onClose={() => setShowDownloadModal(false)}
+				/>
+			)}
+		</>
 	);
 }
 
