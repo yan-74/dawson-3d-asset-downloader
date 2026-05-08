@@ -17,10 +17,16 @@ function formatIsoDate(isoString) {
 
 function formatTags(tagsData) {
 	const tags = Array.isArray(tagsData) ? tagsData : [];
-	return tags
+	const tagList = tags
 		.map((tag) => tag?.name)
 		.filter(Boolean)
 		.join(", ");
+	return tagList || "N/A";
+}
+
+function formatCreatorName(createdByData) {
+	const creatorName = createdByData?.name?.trim();
+	return creatorName || "N/A";
 }
 
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
@@ -318,7 +324,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 										{project?.attributes?.name}
 									</Link>
 								</td>
-								<td>{project?.relationships?.created_by?.data?.name}</td>
+								<td>{formatCreatorName(project?.relationships?.created_by?.data)}</td>
 								<td>{formatIsoDate(project?.attributes?.created_at)}</td>
 								<td>{formatTags(project?.relationships?.tags?.data)}</td>
 								<td>
@@ -359,7 +365,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 									<Link to={`projects/${project.id}`}>
 										<strong>{project?.attributes?.name}</strong>
 									</Link>
-									<span>{project?.relationships?.created_by?.data?.name}</span>
+									<span>{formatCreatorName(project?.relationships?.created_by?.data)}</span>
 									<span>{formatIsoDate(project?.attributes?.created_at)}</span>
 									<span>{formatTags(project?.relationships?.tags?.data)}</span>
 									<button onClick={() => setDownloadProject(project)}>
