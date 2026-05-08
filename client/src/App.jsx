@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import {useCookies} from "react-cookie"
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import FilesPage from "./pages/FilesPage.jsx";
 
 function App() {
   const [token, setToken] = useState();
   const [listOfProjects, setListOfProjects] = useState([]);
+  const [cookies, setCookie] = useCookies(['user-cookie']);
 
+  const cookieUtils = {cookies: cookies, setCookie: setCookie};
 
   const setTokenAndResetProjects = (nextToken) => {
     setToken(nextToken);
@@ -24,6 +27,7 @@ function App() {
               setToken={setTokenAndResetProjects}
               listOfProjects={listOfProjects}
               setListOfProjects={setListOfProjects}
+              cookieUtils={cookieUtils}
             />
           }
         />
