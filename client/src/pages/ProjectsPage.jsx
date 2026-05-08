@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { useCookies } from "react-cookie";
 import "./ProjectsPage.css";
 import "./Modal.css";
 
@@ -29,8 +30,11 @@ function formatCreatorName(createdByData) {
 	return creatorName || "N/A";
 }
 
-function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects, cookieUtils }) {
+function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	const [errorMessage, setError] = useState();
+	const [cookies, setCookie] = useCookies(['user-cookie']);
+  	const cookieUtils = {cookies: cookies, setCookie: setCookie};
+
 
 	useEffect(() => {
 		if (!token) return;
@@ -59,7 +63,7 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects, cook
 		<section>
 			<h1>Authenticate to autodesk</h1>
 			{errorMessage && <p>Error: {errorMessage}</p>}
-			<AuthenticateAutodesk setToken={setToken} setError={setError} />
+			<AuthenticateAutodesk setToken={setToken} setError={setError} cookieUtils={cookieUtils}/>
 			{listOfProjects.length > 0 && (
 				<DisplayAllProjects listOfProjects={listOfProjects} token={token} />
 			)}
@@ -85,7 +89,8 @@ function AuthenticateAutodesk({ setToken, setError, cookieUtils }) {
 			.then(function (response) {
 				setError(undefined);
 				setToken(response.data.token);
-				cookieUtils.setCookie()
+				// todo: move this serverside
+				cookieUtils.setCookie("uid", response.data.uid)
 				console.log(response);
 			})
 			.catch(function (error) {
