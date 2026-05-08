@@ -29,7 +29,7 @@ function formatCreatorName(createdByData) {
 	return creatorName || "N/A";
 }
 
-function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
+function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects, cookieUtils }) {
 	const [errorMessage, setError] = useState();
 
 	useEffect(() => {
@@ -67,7 +67,7 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	);
 }
 
-function AuthenticateAutodesk({ setToken, setError }) {
+function AuthenticateAutodesk({ setToken, setError, cookieUtils }) {
 	const authenticate = async (formData) => {
 		axios
 			.post(
@@ -85,6 +85,7 @@ function AuthenticateAutodesk({ setToken, setError }) {
 			.then(function (response) {
 				setError(undefined);
 				setToken(response.data.token);
+				cookieUtils.setCookie()
 				console.log(response);
 			})
 			.catch(function (error) {
