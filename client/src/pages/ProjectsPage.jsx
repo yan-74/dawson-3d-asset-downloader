@@ -332,8 +332,44 @@ function DisplayAllProjects({ listOfProjects, token }) {
 				</table>
 			)}
 
-
-
+			{view === "thumbnail" && (
+				<div>
+					{listOfProjects.map((project) => {
+						return(
+							<div key={project.id} className="thumbnail-card">
+								<input
+									type="checkbox"
+									checked={selectedProjectKeys.has(String(project.id))}
+									onChange={(e) => {
+										setSelectedProjectKeys((prev) => {
+											const next = new Set(prev);
+											const rowKey = String(project.id);
+											if (e.target.checked) next.add(rowKey);
+											else next.delete(rowKey);
+											return next;
+										});
+									}}
+									aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
+								/>
+								<Link to={`projects/${project.id}`}>
+									{project?.attributes?.image ? <img src={project?.attributes?.image} alt={project?.attributes?.name} className="thumbnail-img" /> : <div className="thumbnail-placeholder">No Image</div>}
+								</Link>
+								<div className="thumbnail-info">
+									<Link to={`projects/${project.id}`}>
+										<strong>{project?.attributes?.name}</strong>
+									</Link>
+									<span>{project?.relationships?.created_by?.data?.name}</span>
+									<span>{formatIsoDate(project?.attributes?.created_at)}</span>
+									<span>{formatTags(project?.relationships?.tags?.data)}</span>
+									<button onClick={() => setDownloadProject(project)}>
+										Download Project
+									</button>
+								</div>
+							</div>
+						);
+					})}
+				</div>
+			)}
 			{downloadProject && (
 				<DownloadProject
 					project={downloadProject}
