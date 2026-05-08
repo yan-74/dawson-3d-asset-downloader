@@ -84,7 +84,7 @@ function AuthenticateAutodesk({ setToken, setError }) {
 			)
 			.then(function (response) {
 				setError(undefined);
-				setToken(response.data);
+				setToken(response.data.token);
 				console.log(response);
 			})
 			.catch(function (error) {
