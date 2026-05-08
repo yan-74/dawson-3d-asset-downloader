@@ -333,11 +333,12 @@ function DisplayAllProjects({ listOfProjects, token }) {
 			)}
 
 			{view === "thumbnail" && (
-				<div>
+				<div className="thumbnail-grid">
 					{listOfProjects.map((project) => {
 						return(
 							<div key={project.id} className="thumbnail-card">
 								<input
+									className="thumbnail-checkbox"
 									type="checkbox"
 									checked={selectedProjectKeys.has(String(project.id))}
 									onChange={(e) => {
