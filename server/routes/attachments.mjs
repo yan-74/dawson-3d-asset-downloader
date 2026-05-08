@@ -112,7 +112,7 @@ router.post("/:projectId/crossreference", async (req, res) => {
       }),
       sgRequest(token, "/entity/attachments/_search", {
         filters,
-        fields: ["this_file", "filename", "content_type", "attachment_links"],
+        fields: ["this_file", "filename", "content_type", "attachment_links", "image"],
         page: {"size":500, "number":1},
         sort: ["code"]
       })
@@ -129,6 +129,7 @@ router.post("/:projectId/crossreference", async (req, res) => {
 
         const name = attachment.attributes.filename ?? '';
         const type = attachment.attributes.content_type ?? '';
+        const image = attachment.attributes.image ?? null;
 
         // skip auto-generated ShotGrid files
         if (type === 'video/webm' || name.includes('_filmstrip') || name.match(/^[a-f0-9]{16}_/)) continue;
@@ -142,6 +143,7 @@ router.post("/:projectId/crossreference", async (req, res) => {
                 filename: attachment.attributes.filename,
                 content_type: attachment.attributes.content_type,
                 url: attachment.attributes.this_file.url ?? null,
+                image: image
             });
         }
     }
