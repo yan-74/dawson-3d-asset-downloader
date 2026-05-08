@@ -35,12 +35,12 @@ router.post('/me', async (req, res) => {
       },
     )
     const usernameHash = computeUsernameHash(username);
-    res.cookie(usernameHash, response.data.refresh_token, {
-      // remove after 24 hours
+    res.cookie("uid", usernameHash, {
+      // remove after 24 
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24),
       httpOnly: true
     })
-    res.json({token: response.data.access_token, uid: usernameHash})
+    res.json({token: response.data.access_token})
   }catch(err){
     return res.status(400).json({error: 'Could not authenticate', message: err})
   }
