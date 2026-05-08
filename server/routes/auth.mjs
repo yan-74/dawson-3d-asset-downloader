@@ -35,7 +35,7 @@ router.post('/me', async (req, res) => {
     const usernameHash = computeUsernameHash(username);
     res.cookie(usernameHash, response.data.refresh_token, {
       // remove after 24 hours
-      expires: new Date.now() + 1000 * 60 * 60 * 24,
+      expires: new Date(Date.now() + 1000 * 60 * 60 * 24),
       httpOnly: true
     })
     res.json(response.data.access_token)
