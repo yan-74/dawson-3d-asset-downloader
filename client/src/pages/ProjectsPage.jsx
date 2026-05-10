@@ -17,10 +17,16 @@ function formatIsoDate(isoString) {
 
 function formatTags(tagsData) {
 	const tags = Array.isArray(tagsData) ? tagsData : [];
-	return tags
+	const tagList = tags
 		.map((tag) => tag?.name)
 		.filter(Boolean)
 		.join(", ");
+	return tagList || "N/A";
+}
+
+function formatCreatorName(createdByData) {
+	const creatorName = createdByData?.name?.trim();
+	return creatorName || "N/A";
 }
 
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
@@ -254,48 +260,11 @@ function DisplayAllProjects({ listOfProjects, token }) {
 	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
 	const [downloadSelectedOpen, setDownloadSelectedOpen] = useState(false);
 
+	const [view, setView] = useState("list");
+
 	const selectedProjects = listOfProjects.filter((project) =>
 		selectedProjectKeys.has(String(project.id)),
 	);
-
-
-
-	console.log(listOfProjects);
-	console.log("download project:", downloadProject);
-	const projectRowList = listOfProjects.map((project) => (
-		<tr key={project.id}>
-			<td>
-				<input
-					type="checkbox"
-					checked={selectedProjectKeys.has(String(project.id))}
-					onChange={(e) => {
-						setSelectedProjectKeys((prev) => {
-							const next = new Set(prev);
-							const rowKey = String(project.id);
-							if (e.target.checked) next.add(rowKey);
-							else next.delete(rowKey);
-							return next;
-						});
-					}}
-					aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
-				/>
-			</td>
-			<td>{project?.id}</td>
-			<td>
-				<Link to={`/projects/${project.id}`}>
-					{project?.attributes?.name}
-				</Link>
-			</td>
-			<td>{project?.relationships?.created_by?.data?.name}</td>
-			<td>{formatIsoDate(project?.attributes?.created_at)}</td>
-			<td>{formatTags(project?.relationships?.tags?.data)}</td>
-			<td>
-				<button onClick={() => setDownloadProject(project)}>
-					Download Project
-				</button>
-			</td>
-		</tr>
-	));
 
 	return (
 		<>
@@ -306,23 +275,108 @@ function DisplayAllProjects({ listOfProjects, token }) {
 				>
 					Download Selected Projects
 				</button>
+				<button
+					onClick={() => setView("list")}
+					title="List view"
+				>☰</button>
+				<button
+					onClick={() => setView("thumbnail")}
+					title="Thumbnail view"
+				>⊞</button>
 			</div>
-			<table>
-				<caption>All Projects</caption>
-				<thead>
-					<tr>
-						<th scope="col">Select</th>
-						<th scope="col">Project ID</th>
-						<th scope="col">Project Name</th>
-						<th scope="col">Created By</th>
-						<th scope="col">Date Created</th>
-						<th scope="col">Tags</th>
-						<th scope="col">Download</th>
-					</tr>
-				</thead>
-				<tbody>{projectRowList}</tbody>
-			</table>
 
+			{view === "list" && (
+				<table>
+					<caption>All Projects</caption>
+					<thead>
+						<tr>
+							<th scope="col">Select</th>
+							<th scope="col">Project ID</th>
+							<th scope="col">Project Name</th>
+							<th scope="col">Created By</th>
+							<th scope="col">Date Created</th>
+							<th scope="col">Tags</th>
+							<th scope="col">Download</th>
+						</tr>
+					</thead>
+					<tbody>
+						{listOfProjects.map((project) => (
+							<tr key={project.id}>
+								<td>
+									<input
+										type="checkbox"
+										checked={selectedProjectKeys.has(String(project.id))}
+										onChange={(e) => {
+											setSelectedProjectKeys((prev) => {
+												const next = new Set(prev);
+												const rowKey = String(project.id);
+												if (e.target.checked) next.add(rowKey);
+												else next.delete(rowKey);
+												return next;
+											});
+										}}
+										aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
+									/>
+								</td>
+								<td>{project?.id}</td>
+								<td>
+									<Link to={`/projects/${project.id}`}>
+										{project?.attributes?.name}
+									</Link>
+								</td>
+								<td>{formatCreatorName(project?.relationships?.created_by?.data)}</td>
+								<td>{formatIsoDate(project?.attributes?.created_at)}</td>
+								<td>{formatTags(project?.relationships?.tags?.data)}</td>
+								<td>
+									<button onClick={() => setDownloadProject(project)}>
+										Download Project
+									</button>
+								</td>
+							</tr>
+						))};
+					</tbody>
+				</table>
+			)}
+
+			{view === "thumbnail" && (
+				<div className="thumbnail-grid">
+					{listOfProjects.map((project) => {
+						return(
+							<div key={project.id} className="thumbnail-card">
+								<input
+									className="thumbnail-checkbox"
+									type="checkbox"
+									checked={selectedProjectKeys.has(String(project.id))}
+									onChange={(e) => {
+										setSelectedProjectKeys((prev) => {
+											const next = new Set(prev);
+											const rowKey = String(project.id);
+											if (e.target.checked) next.add(rowKey);
+											else next.delete(rowKey);
+											return next;
+										});
+									}}
+									aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
+								/>
+								<Link to={`projects/${project.id}`}>
+									{project?.attributes?.image ? <img src={project?.attributes?.image} alt={project?.attributes?.name} className="thumbnail-img" /> : <div className="thumbnail-placeholder">No Image</div>}
+								</Link>
+								<div className="thumbnail-info">
+									<Link to={`projects/${project.id}`}>
+										<strong>{project?.attributes?.name}</strong>
+									</Link>
+									<span>{formatCreatorName(project?.relationships?.created_by?.data)}</span>
+									<span>{formatIsoDate(project?.attributes?.created_at)}</span>
+									<span>{formatTags(project?.relationships?.tags?.data)}</span>
+									<button onClick={() => setDownloadProject(project)}>
+										Download Project
+									</button>
+								</div>
+							</div>
+						);
+					})}
+				</div>
+			)}
 			{downloadProject && (
 				<DownloadProject
 					project={downloadProject}

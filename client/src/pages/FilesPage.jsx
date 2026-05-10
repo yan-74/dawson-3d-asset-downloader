@@ -77,6 +77,11 @@ function formatPlaylists(playlists) {
 	return playlists.join(", ");
 }
 
+function formatCreatorName(creatorName) {
+	const name = typeof creatorName === "string" ? creatorName.trim() : "";
+	return name || "Unknown creator";
+}
+
 function getFileExtension(filename) {
 	if (!filename) return "N/A";
 	const clean = String(filename).split("?")[0].split("#")[0];
@@ -224,6 +229,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	//stores which rows are checked using a set
 	const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
+	const [view, setView] = useState("list");
 
 	const allSelected = combinedFiles.length > 0 && selectedRowKeys.size === combinedFiles.length;
 	//when all files are selected, toggle select all will clear selection, otherwise it will select all files
@@ -238,6 +244,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	const selectedFiles = combinedFiles.filter((f) =>
 		selectedRowKeys.has(String(f.id))
 	);
+	const selectedFilesCount = selectedFiles.length;
 
 	const fileRowList = combinedFiles.map((file) => {
 		const rowKey = String(file.id)				
@@ -284,34 +291,88 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 				<p>{selectedRowKeys.size} selected</p>
 				<button
 					onClick={() => setShowDownloadModal(true)}
-					disabled={selectedFiles.length === 0}
+					disabled={selectedFilesCount === 0}
 				>
 					Download Selected Files
 				</button>
+				<button onClick={() => setView("list")} title="List view">
+					☰
+				</button>
+				<button onClick={() => setView("thumbnail")} title="Thumbnail view">
+					⊞
+				</button>
 			</div>
-			<table>
-				<caption>All Files</caption>
-				<thead>
-					<tr>
-						<th scope="col">
-							<input
-								type="checkbox"
-								checked={allSelected}
-								onChange={toggleSelectAll}
-								aria-label="Select all files"
-							/>
-						</th>
-						<th scope="col">Select</th>
-						<th scope="col">ID</th>
-						<th scope="col">File Name</th>
-						<th scope="col">Created By</th>
-						<th scope="col">Type</th>
-						<th scope="col">Playlist</th>
-						<th scope="col">Tags</th>
-					</tr>
-				</thead>
-				<tbody>{fileRowList}</tbody>
-			</table>
+
+			{view === "list" && (
+				<table>
+					<caption>All Files</caption>
+					<thead>
+						<tr>
+							<th scope="col">
+								<input
+									type="checkbox"
+									checked={allSelected}
+									onChange={toggleSelectAll}
+									aria-label="Select all files"
+								/>
+							</th>
+							<th scope="col">Select</th>
+							<th scope="col">ID</th>
+							<th scope="col">File Name</th>
+							<th scope="col">Created By</th>
+							<th scope="col">Type</th>
+							<th scope="col">Playlist</th>
+							<th scope="col">Tags</th>
+						</tr>
+					</thead>
+					<tbody>{fileRowList}</tbody>
+				</table>
+			)}
+
+			{view === "thumbnail" && (
+				<div className="thumbnail-grid">
+					{combinedFiles.map((file) => {
+						const rowKey = String(file.id);
+						const isSelected = selectedRowKeys.has(rowKey);
+						const fileName = file?.name ?? file?.filename ?? "Unknown";
+						const href = buildDownloadHref(file);
+
+						return (
+							<div key={rowKey} className="thumbnail-card">
+								<input
+									className="thumbnail-checkbox"
+									type="checkbox"
+									checked={isSelected}
+									onChange={(e) => {
+										setSelectedRowKeys((prev) => {
+											const next = new Set(prev);
+											if (e.target.checked) next.add(rowKey);
+											else next.delete(rowKey);
+											return next;
+										});
+									}}
+									aria-label={`Select ${fileName}`}
+								/>
+								{file?.image ? (
+									<a href={href ?? "#"} onClick={(e) => !href && e.preventDefault()}>
+										<img src={file.image} alt={fileName} className="thumbnail-img" />
+									</a>
+								) : (
+									<div className="thumbnail-placeholder">No Image</div>
+								)}
+								<div className="thumbnail-info">
+									{href ? <a href={href}>{fileName}</a> : <strong>{fileName}</strong>}
+									<span>{formatCreatorName(file?.student)}</span>
+									<span>.{getFileExtension(file?.filename ?? file?.name)}</span>
+									<span>{formatPlaylists(file?.playlists)}</span>
+									<span>{formatFileTags(file?.tags)}</span>
+									{href && <a href={href}>Download File</a>}
+								</div>
+							</div>
+						);
+					})}
+				</div>
+			)}
 
 			{showDownloadModal && (
 				<DownloadFiles
