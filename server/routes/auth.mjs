@@ -6,6 +6,9 @@ const router = express.Router()
 // PLEASE SET THE SECRET IN THE ENV FILE
 const HMAC_SECRET = process.env.HMAC_SECRET
 
+// TODO: Switch to using mongodb or redis on some kind of local database 
+const tempTokenObj = {}
+
 function computeUsernameHash(username){
   return crypto.createHmac('sha256', HMAC_SECRET)
     .update(username)
@@ -35,12 +38,13 @@ router.post('/me', async (req, res) => {
       },
     )
     const usernameHash = computeUsernameHash(username);
+    tempTokenObj[usernameHash] = response.data.refresh_token
     res.cookie("uid", usernameHash, {
-      // remove after 24 
+      // remove after 24 hours
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24),
       httpOnly: true
     })
-    res.json({token: response.data.access_token})
+    // res.json({token: response.data.access_token})
   }catch(err){
     return res.status(400).json({error: 'Could not authenticate', message: err})
   }
