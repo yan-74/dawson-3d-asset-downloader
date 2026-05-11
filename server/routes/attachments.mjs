@@ -1,0 +1,122 @@
+import express from "express";
+import axios from "axios";
+import { pipeline } from "node:stream/promises";
+import { sgRequest } from "../utils/apiClient.mjs";
+
+const router = express.Router();
+const token = "";
+
+// code referenced: https://stackoverflow.com/questions/71534322/http-stream-using-axios-node-js
+// https://dev.to/devin-rosario/how-to-nodejs-send-file-from-server-to-client-quickly-4267#:~:text=Can%20I%20stream%20a%20file,%23%23%20Additional%20Frequently%20Asked%20Questions
+
+// Usage from frontend: GET /attachments/download?url=<file_url>&filename=<name>
+router.get('/download', async (req, res) => {
+  try {
+    const url = String(req.query.url || '');
+    if (!url) {
+      return res.status(400).json({ error: 'Missing url query parameter' });
+    }
+
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      return res.status(400).json({ error: 'Invalid url' });
+    }
+
+    // Minimal allowlist: only proxy Amazon S3-style hosts.
+    const host = parsedUrl.hostname.toLowerCase();
+    if (!host.includes('amazonaws.com')) {
+      return res.status(400).json({ error: 'Only S3 urls are allowed' });
+    }
+
+    const filename = String(req.query.filename || 'download');
+
+    const upstream = await axios.get(parsedUrl.toString(), {
+      responseType: 'stream',
+      //maxRedirects: 5,
+      // If the frontend supplies Authorization to *this* API, forward it.
+      //Authorization: `Bearer ${token}`
+      //validateStatus: (status) => status >= 200 && status < 300,
+    });
+
+    const contentType = upstream.headers?.['content-type'] || 'application/octet-stream';
+
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+
+    await pipeline(upstream.data, res);
+  } catch (error) {
+    console.error(error.response?.data || error.message);
+    if (!res.headersSent) {
+      res.status(502).json({ error: 'Failed to download file' });
+    }
+  }
+});
+
+router.post("/:projectId/crossreference", async (req, res) => {
+  const token = req.headers.authorization;
+
+  try {
+    const { projectId } = req.params;
+    const filters = [["project.Project.id", "is", parseInt(projectId)]];
+
+    //fetch versions and attachments in parallel
+    const [versions, attachments] = await Promise.all([
+      sgRequest(token, "/entity/versions/_search", {
+        filters,
+        fields: ["sg_uploaded_movie"],
+        page: {"size":500, "number":1},
+        sort: ["code"]
+      }),
+      sgRequest(token, "/entity/attachments/_search", {
+        filters,
+        fields: ["this_file", "filename", "content_type", "attachment_links"],
+        page: {"size":500, "number":1},
+        sort: ["code"]
+      })
+    ]);
+
+    //all attachment IDs covered by a version already
+    const coveredIds = new Set(versions.data.map(v => v.attributes.sg_uploaded_movie?.id).filter(id => id));
+
+    const covered = [];
+    const notCovered = [];
+
+    //if attachment is not covered by any version, add to notCovered list
+    for(const attachment of attachments.data){
+
+        const name = attachment.attributes.filename ?? '';
+        const type = attachment.attributes.content_type ?? '';
+
+        // skip auto-generated ShotGrid files
+        if (type === 'video/webm' || name.includes('_filmstrip') || name.match(/^[a-f0-9]{16}_/)) continue;
+        if (!attachment.attributes.this_file?.url) continue;
+
+        if(coveredIds.has(attachment.id)){
+            covered.push(attachment.id);
+        } else {
+            notCovered.push({
+                id: attachment.id,
+                filename: attachment.attributes.filename,
+                content_type: attachment.attributes.content_type,
+                url: attachment.attributes.this_file.url ?? null,
+            });
+        }
+    }
+    //format output including missing files
+    const output = {
+        totalAttachments: attachments.length,
+        coveredAttachments: covered.length,
+        notCoveredAttachments: notCovered.length,
+        missingFiles: notCovered
+    };
+    
+    res.json(output);
+  } catch (error) {
+    console.error(error.response?.data || error.message);
+    res.status(500).json({ error: "Failed to run cross-reference" });
+  }
+});
+
+export default router;

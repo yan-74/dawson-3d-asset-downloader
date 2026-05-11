@@ -1,0 +1,43 @@
+import express from "express";
+import { sgRequest } from "../utils/apiClient.mjs";
+
+const router = express.Router();
+
+router.post("/:projectId", async (req, res) => {
+  const token = req.headers.authorization;
+
+  try {
+    const { projectId } = req.params;
+    const filters = [["project.Project.id", "is", parseInt(projectId)]];
+
+    const versions = await sgRequest(token, "/entity/versions/_search", {
+      filters,
+      fields: ["code", "sg_uploaded_movie", "entity", "sg_task", "user"],
+      page: {"size":500, "number":1},
+      sort: ["code"]
+    });
+
+    const output = versions.data
+        .filter(version => version.attributes.sg_uploaded_movie)  //only include versions with sg_uploaded_movie
+        .map(version => ({
+            //map shotgrid structure into clean object
+            id: version.id,
+            name: version.attributes.code,
+            filename: version.attributes.sg_uploaded_movie.name,
+            url: version.attributes.sg_uploaded_movie.url,
+            //useful for crosschecking with attachment endpoint
+            attachmentId: version.attributes.sg_uploaded_movie.id,
+            //show which asset/task version belongs to, if any
+            entity: version.relationships.entity.data?.name ?? null,
+            task: version.relationships.sg_task.data?.name ?? null,
+            student: version.relationships.user.data?.name ?? null
+        }));
+
+    res.json({count: output.length, data: output});
+  } catch (error) {
+    console.error(error.response?.data || error.message);
+    res.status(500).json({ error: "Failed to fetch versions" });
+  }
+});
+
+export default router;

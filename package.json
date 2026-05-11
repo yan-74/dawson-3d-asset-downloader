@@ -1,0 +1,25 @@
+{
+  "name": "3d-animation-pipeline-project",
+  "version": "1.0.0",
+  "description": "\"A tool for the 3D Animation department to filter and download files and student projects from Shotgrid in an organised manner.\"",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "server": "node --watch server/app.mjs",
+    "client": "cd client && npm run dev",
+    "dev": "concurrently \"npm run server\" \"npm run client\" "
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yan-74/3D-Animation-Pipeline-Project.git"
+  },
+  "author": "Yan Chi Ng and Shuyuan Yin",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/yan-74/3D-Animation-Pipeline-Project/issues"
+  },
+  "homepage": "https://github.com/yan-74/3D-Animation-Pipeline-Project#readme",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
