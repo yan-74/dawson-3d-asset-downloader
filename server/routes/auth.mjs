@@ -1,6 +1,7 @@
 import express from "express"
 import axios from "axios";
 import crypto from "crypto"
+import cookieParser from "cookie-parser"
 
 const router = express.Router()
 // PLEASE SET THE SECRET IN THE ENV FILE
@@ -15,6 +16,7 @@ function computeUsernameHash(username){
     .digest('hex');
 }
 
+router.use(cookieParser())
 
 router.post('/me', async (req, res) => {
   const username = req.body.username;
@@ -47,6 +49,34 @@ router.post('/me', async (req, res) => {
     res.json({token: response.data.access_token})
   }catch(err){
     return res.status(400).json({error: 'Could not authenticate', message: err})
+  }
+})
+
+router.post('/refresh', async (req, res)=>{
+  const uid = req.cookies.uid
+  if(!uid){
+    return res.status(400).json({error: 'Missing refresh token'})
+  }
+  try{
+    const refreshToken = tempTokenObj['uid']
+    if(!refreshToken){
+      throw new Error("Could not find user refresh token")
+    }
+    const response = await axios.post(
+      "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
+      {
+        "refresh_token": refreshToken,
+        "grant_type":"refresh_token"
+      },
+      {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json'
+      }
+    )
+    tempTokenObj[uid] = response.data.refresh_token
+    res.json({token: response.data.access_token})
+  }catch(err){
+    return res.status(400).json({error: 'Could not refresh', message: err})
   }
 })
 
