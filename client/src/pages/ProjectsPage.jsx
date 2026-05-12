@@ -47,12 +47,12 @@ function formatTags(tagsData) {
 		.map((tag) => tag?.name)
 		.filter(Boolean)
 		.join(", ");
-	return tagList || "N/A";
+	return tagList || "Tags: N/A";
 }
 
 function formatCreatorName(createdByData) {
 	const creatorName = createdByData?.name?.trim();
-	return creatorName || "N/A";
+	return creatorName || "Unknown creator";
 }
 
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
