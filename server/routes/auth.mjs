@@ -88,7 +88,7 @@ router.get('/refresh', async (req, res)=>{
 
 // based on https://stackoverflow.com/questions/62246308/how-to-delete-web-application-cookies-in-react-js
 router.get('/logout', async (req, res)=>{
-  res.cookie("uid", usernameHash, {
+  res.cookie("uid", null, {
     // immediately expire uid
     expires: new Date(1),
     httpOnly: true
