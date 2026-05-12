@@ -4,6 +4,38 @@ import axios from "axios";
 import "./FilesPage.css";
 import "./Modal.css";
 
+function sortFiles(files, sortKey, sortDir) {
+	if (!sortKey) return files;
+	//dir is 1 for ascending, -1 for descending
+	const dir = sortDir === "desc" ? -1 : 1;
+
+	const getName = (file) => file?.name ?? file?.filename ?? "";
+	const getCreator = (file) => file?.student ?? "";
+	const getPlaylist = (file) =>
+		Array.isArray(file?.playlists) ? file.playlists.join(", ") : "";
+
+	return [...files].sort((a, b) => {
+		let av = "";
+		let bv = "";
+
+		if (sortKey === "name") {
+			av = getName(a);
+			bv = getName(b);
+		} else if (sortKey === "creator") {
+			av = getCreator(a);
+			bv = getCreator(b);
+		} else {
+			av = getPlaylist(a);
+			bv = getPlaylist(b);
+		}
+
+		//sort alphabetically by filename, creator, or playlist depending on sortKey
+		return av
+			.localeCompare(bv, undefined, { sensitivity: "base" })
+			* dir;
+	});
+}
+
 function FilesPage({ token }) {
     const { projectId } = useParams();
     const [listOfFiles, setListOfFiles] = useState([]);
@@ -68,12 +100,12 @@ function buildDownloadHref(file) {
 }
 
 function formatFileTags(tags) {
-	if (!Array.isArray(tags) || tags.length === 0) return "N/A";
+	if (!Array.isArray(tags) || tags.length === 0) return "Tags: N/A";
 	return tags.join(", ");
 }
 
 function formatPlaylists(playlists) {
-	if (!Array.isArray(playlists) || playlists.length === 0) return "N/A";
+	if (!Array.isArray(playlists) || playlists.length === 0) return "Playlists: N/A";
 	return playlists.join(", ");
 }
 
@@ -225,6 +257,8 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		() => mergeFiles(listOfFiles, listOfExtraFiles),
 		[listOfFiles, listOfExtraFiles]
 	);
+	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'playlist'
+	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
 
 	//stores which rows are checked using a set
 	const [selectedRowKeys, setSelectedRowKeys] = useState(() => new Set());
@@ -246,7 +280,25 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	);
 	const selectedFilesCount = selectedFiles.length;
 
-	const fileRowList = combinedFiles.map((file) => {
+	const toggleSort = (key) => {
+		//if same column is clicked, flip sort direction
+		if (sortKey === key) {
+			setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+			return;
+		}
+		//if different column is clicked, sort new column ascending by default
+		setSortKey(key);
+		setSortDir("asc");
+	};
+
+	const sortArrow = (key) => {
+		if (sortKey !== key) return "⇅";
+		return sortDir === "asc" ? "▲" : "▼";
+	};
+
+	const filesToRender = sortFiles(combinedFiles, sortKey, sortDir);
+
+	const fileRowList = filesToRender.map((file) => {
 		const rowKey = String(file.id)				
 		const isSelected = selectedRowKeys.has(rowKey);
 
@@ -318,10 +370,34 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 							</th>
 							<th scope="col">Select</th>
 							<th scope="col">ID</th>
-							<th scope="col">File Name</th>
-							<th scope="col">Created By</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "name" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("name")}
+								>
+									File Name <span className="sort-icon" aria-hidden="true">{sortArrow("name")}</span>
+								</button>
+							</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "creator" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("creator")}
+								>
+									Created By <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
+								</button>
+							</th>
 							<th scope="col">Type</th>
-							<th scope="col">Playlist</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "playlist" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("playlist")}
+								>
+									Playlist <span className="sort-icon" aria-hidden="true">{sortArrow("playlist")}</span>
+								</button>
+							</th>
 							<th scope="col">Tags</th>
 						</tr>
 					</thead>
@@ -331,7 +407,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 
 			{view === "thumbnail" && (
 				<div className="thumbnail-grid">
-					{combinedFiles.map((file) => {
+					{filesToRender.map((file) => {
 						const rowKey = String(file.id);
 						const isSelected = selectedRowKeys.has(rowKey);
 						const fileName = file?.name ?? file?.filename ?? "Unknown";
