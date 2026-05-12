@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import FilesPage from "./pages/FilesPage.jsx";
@@ -10,27 +10,36 @@ import refreshToken from "./utils/refresh.js";
 function App() {
   const [token, setToken] = useState();
   const [listOfProjects, setListOfProjects] = useState([]);
+  const isMountedRef = useRef(false);
 
   const setTokenAndResetProjects = (nextToken) => {
     setToken(nextToken);
     setListOfProjects([]);
   };
 
-  // inspired by https://youtu.be/AcYF18oGn6Y?si=BMSLQr5oqsC-wbLt
+  // inspired by https://youtu.be/AcYF18oGn6Y?si=BMSLQr5oqsC-wbLt and 
+  // https://stackoverflow.com/questions/77456970/prevent-multiple-fetching-for-strict-mode
   // useEffect to get token from server if it already exists
   useEffect(()=>{
-    refreshToken().then(
-      (res)=>{
-        if(!res){
-          return;
+    // hack:
+    // prevents strict mode from consumming refresh token by running twice
+    // TODO: add some kind of queue on the backend and check if the token was fetched recently
+    // avoids hitting autodesk flow too much
+    if (!isMountedRef.current) {
+      isMountedRef.current = true;
+      refreshToken().then(
+        (res)=>{
+          if(!res){
+            return;
+          }
+          setToken(res);
         }
-        setToken(res);
-      }
-    ).catch(()=>{
-      //clear token and logout
-      logout(setTokenAndResetProjects)
-      setToken(undefined)
-    })
+      ).catch(()=>{
+        //clear token and logout
+        logout(setTokenAndResetProjects)
+        setToken(undefined)
+      })
+    }
   }, [])
 
   useEffect(()=>{
