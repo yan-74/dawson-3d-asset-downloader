@@ -5,6 +5,7 @@ import FilesPage from "./pages/FilesPage.jsx";
 import { useEffect } from "react";
 import axios from "axios";
 import logout from "./utils/logout.js";
+import refreshToken from "./utils/refresh.js";
 
 function App() {
   const [token, setToken] = useState();
@@ -18,21 +19,52 @@ function App() {
   // inspired by https://youtu.be/AcYF18oGn6Y?si=BMSLQr5oqsC-wbLt
   // useEffect to get token from server if it already exists
   useEffect(()=>{
-    axios.get(
-      "/api/v1/auth/refresh"
-    ).then((response)=>{
-      //if null, assume that user has not authenticate on the server yet
-      const reqToken = response.data.token
-      if(!reqToken){
-        return;
+    refreshToken().then(
+      (res)=>{
+        if(!res){
+          return;
+        }
+        setToken(res);
       }
-      setToken(reqToken)
-    }).catch(()=>{
+    ).catch(()=>{
       //clear token and logout
       logout()
       setToken(undefined)
     })
   }, [])
+
+  useEffect(()=>{
+    const refreshInterceptor = axios.interceptors.response.use(
+      (response) => response,
+      async (error) => {
+        const originalRequest = error.config
+        //TODO: check if this actually catching the problem,
+        // based on error codes in the backend, most of the routes return
+        // error 400 instead of 401 or 403
+        const errResponse = error.response?.status
+        if (errResponse === 401 || errResponse === 403){
+          try{
+            // attempt refresh
+            const newToken = await refreshToken();
+
+            setToken(newToken)
+            originalRequest.headers.Authorization = `Bearer ${newToken}`
+            originalRequest._retry = true
+
+            return axios(originalRequest)
+          }catch{
+            logout()
+            setToken(undefined)
+          }
+        }
+        //propagate error
+        return Promise.reject(error);
+      }
+    )
+
+    //cleanup: remove interceptor to avoid duplicates
+    return () => axios.interceptors.response.eject(refreshInterceptor)
+  }, [setToken])
 
   return (
     <BrowserRouter>
