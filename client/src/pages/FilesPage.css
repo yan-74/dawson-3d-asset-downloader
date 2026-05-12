@@ -5,6 +5,31 @@
 	margin-top: 1rem;
 }
 
+.sort-btn {
+	background: transparent;
+	border: 0;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+
+.sort-btn:hover {
+	text-decoration: underline;
+}
+
+.sort-icon {
+	font-size: 0.85em;
+	opacity: 0.7;
+}
+
+.sort-btn--active .sort-icon {
+	opacity: 1;
+}
+
 @media (max-width: 1200px) {
 	.thumbnail-grid {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
