@@ -4,6 +4,31 @@
     margin-left: auto;
 }
 
+.sort-btn {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.sort-btn:hover {
+    text-decoration: underline;
+}
+
+.sort-icon {
+    font-size: 0.85em;
+    opacity: 0.7;
+}
+
+.sort-btn--active .sort-icon {
+    opacity: 1;
+}
+
 .view-btn {
     background: transparent;
     border: 1px solid #ccc;
