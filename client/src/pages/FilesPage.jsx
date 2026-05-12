@@ -15,8 +15,8 @@ function sortFiles(files, sortKey, sortDir) {
 		Array.isArray(file?.playlists) ? file.playlists.join(", ") : "";
 
 	return [...files].sort((a, b) => {
-		let av = "";
-		let bv = "";
+		let av;
+		let bv;
 
 		if (sortKey === "name") {
 			av = getName(a);
@@ -329,7 +329,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 						return <a href={href}>{label}</a>;
 					})()}
 				</td>
-				<td>{file?.student}</td>
+				<td>{formatCreatorName(file?.student)}</td>
 				<td>.{getFileExtension(file?.filename ?? file?.name)}</td>
 				<td>{formatPlaylists(file?.playlists)}</td>
 				<td>{formatFileTags(file?.tags)}</td>
@@ -388,7 +388,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 									Created By <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
 								</button>
 							</th>
-							<th scope="col">Type</th>
+							<th scope="col">File Type</th>
 							<th scope="col">
 								<button
 									type="button"
