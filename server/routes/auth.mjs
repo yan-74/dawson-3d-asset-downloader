@@ -52,15 +52,17 @@ router.post('/me', async (req, res) => {
   }
 })
 
-router.post('/refresh', async (req, res)=>{
+router.get('/refresh', async (req, res)=>{
   const uid = req.cookies.uid
+
+  //if uid is not found, just return null token, frontend will handle it
   if(!uid){
-    return res.status(400).json({error: 'Missing refresh token'})
+    return res.json({token: null})
   }
   try{
     const refreshToken = tempTokenObj[uid]
     if(!refreshToken){
-      throw new Error("Could not find user refresh token")
+      return res.json({token: null})
     }
     const response = await axios.post(
       "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
@@ -68,16 +70,19 @@ router.post('/refresh', async (req, res)=>{
         "refresh_token": refreshToken,
         "grant_type":"refresh_token"
       },
-      {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Accept': 'application/json'
+      { 
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Accept': 'application/json'
+        }
       }
     )
     tempTokenObj[uid] = response.data.refresh_token
     res.json({token: response.data.access_token})
-  }catch(err){
+  }catch(error){
+    //if there's an error, assume that user credentials have expired
     delete tempTokenObj[uid]
-    return res.status(400).json({error: 'Could not refresh', message: err})
+    return res.status(error.status).json({title: error.title})
   }
 })
 
