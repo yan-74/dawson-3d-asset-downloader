@@ -86,6 +86,17 @@ router.get('/refresh', async (req, res)=>{
   }
 })
 
+// based on https://stackoverflow.com/questions/62246308/how-to-delete-web-application-cookies-in-react-js
+router.get('/logout', async (req, res)=>{
+  res.cookie("uid", usernameHash, {
+    // immediately expire uid
+    expires: new Date(1),
+    httpOnly: true
+  })
+  res.status(200)
+    .json({ success: true, message: 'User logged out successfully' })
+})
+
 /**
  * Used to extract user id from jwt
  * Inspired by https://stackoverflow.com/questions/38552003/how-to-decode-jwt-token-without-using-a-library

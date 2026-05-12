@@ -4,6 +4,7 @@ import ProjectsPage from "./pages/ProjectsPage.jsx";
 import FilesPage from "./pages/FilesPage.jsx";
 import { useEffect } from "react";
 import axios from "axios";
+import logout from "./utils/logout.js";
 
 function App() {
   const [token, setToken] = useState();
@@ -27,7 +28,8 @@ function App() {
       }
       setToken(reqToken)
     }).catch(()=>{
-      //clear token
+      //clear token and logout
+      logout()
       setToken(undefined)
     })
   }, [])
