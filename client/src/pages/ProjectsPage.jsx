@@ -4,6 +4,32 @@ import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
 import "./Modal.css";
 
+function sortProjects(projects, sortKey, sortDir) {
+	if (!sortKey) return projects;
+	//dir is 1 for ascending, -1 for descending
+	const dir = sortDir === "desc" ? -1 : 1;
+
+	return [...projects].sort((a, b) => {
+		//sort alphabetically by name
+		if (sortKey === "name") {
+			const av = a?.attributes?.name ?? "";
+			const bv = b?.attributes?.name ?? "";
+			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
+		}
+		//sort alphabetically by creator
+		if (sortKey === "creator") {
+			const av = a?.relationships?.created_by?.data?.name ?? "";
+			const bv = b?.relationships?.created_by?.data?.name ?? "";
+			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
+		}
+
+		//sort by created date
+		const at = new Date(a?.attributes?.created_at ?? 0).getTime();
+		const bt = new Date(b?.attributes?.created_at ?? 0).getTime();
+		return (at - bt) * dir;
+	});
+}
+
 function formatIsoDate(isoString) {
 	if (!isoString) return "";
 	const date = new Date(isoString);
@@ -21,12 +47,12 @@ function formatTags(tagsData) {
 		.map((tag) => tag?.name)
 		.filter(Boolean)
 		.join(", ");
-	return tagList || "N/A";
+	return tagList || "Tags: N/A";
 }
 
 function formatCreatorName(createdByData) {
 	const creatorName = createdByData?.name?.trim();
-	return creatorName || "N/A";
+	return creatorName || "Unknown creator";
 }
 
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
@@ -257,12 +283,33 @@ function DisplayAllProjects({ listOfProjects, token }) {
 	const [downloadProject, setDownloadProject] = useState(null);
 	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
 	const [downloadSelectedOpen, setDownloadSelectedOpen] = useState(false);
+	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'createdAt'
+	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
 
 	const [view, setView] = useState("list");
 
 	const selectedProjects = listOfProjects.filter((project) =>
 		selectedProjectKeys.has(String(project.id)),
 	);
+
+	const toggleSort = (key) => {
+		//if same column is clicked, flip sort direction
+		if (sortKey === key) {
+			setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+			return;
+		}
+		//if different column is clicked, sort new column ascending by default
+		setSortKey(key);
+		setSortDir("asc");
+	};
+
+	const sortArrow = (key) => {
+		if (sortKey !== key) return "⇅";
+		return sortDir === "asc" ? "▲" : "▼";
+	};
+
+	//re-computed when DisplayAllProjects re-renders
+	const sortedProjects = sortProjects(listOfProjects, sortKey, sortDir);
 
 	return (
 		<>
@@ -290,15 +337,39 @@ function DisplayAllProjects({ listOfProjects, token }) {
 						<tr>
 							<th scope="col">Select</th>
 							<th scope="col">Project ID</th>
-							<th scope="col">Project Name</th>
-							<th scope="col">Created By</th>
-							<th scope="col">Date Created</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "name" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("name")}
+								>
+									Project Name <span className="sort-icon" aria-hidden="true">{sortArrow("name")}</span>
+								</button>
+							</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "creator" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("creator")}
+								>
+									Created By <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
+								</button>
+							</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "createdAt" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("createdAt")}
+								>
+									Date Created <span className="sort-icon" aria-hidden="true">{sortArrow("createdAt")}</span>
+								</button>
+							</th>
 							<th scope="col">Tags</th>
 							<th scope="col">Download</th>
 						</tr>
 					</thead>
 					<tbody>
-						{listOfProjects.map((project) => (
+						{sortedProjects.map((project) => (
 							<tr key={project.id}>
 								<td>
 									<input
@@ -331,7 +402,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 									</button>
 								</td>
 							</tr>
-						))};
+						))}
 					</tbody>
 				</table>
 			)}
