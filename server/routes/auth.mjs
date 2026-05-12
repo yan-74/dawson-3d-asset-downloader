@@ -76,6 +76,7 @@ router.post('/refresh', async (req, res)=>{
     tempTokenObj[uid] = response.data.refresh_token
     res.json({token: response.data.access_token})
   }catch(err){
+    delete tempTokenObj[uid]
     return res.status(400).json({error: 'Could not refresh', message: err})
   }
 })
