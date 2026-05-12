@@ -58,7 +58,7 @@ router.post('/refresh', async (req, res)=>{
     return res.status(400).json({error: 'Missing refresh token'})
   }
   try{
-    const refreshToken = tempTokenObj['uid']
+    const refreshToken = tempTokenObj[uid]
     if(!refreshToken){
       throw new Error("Could not find user refresh token")
     }
