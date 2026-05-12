@@ -28,7 +28,7 @@ function App() {
       }
     ).catch(()=>{
       //clear token and logout
-      logout()
+      logout(setTokenAndResetProjects)
       setToken(undefined)
     })
   }, [])
@@ -53,7 +53,7 @@ function App() {
 
             return axios(originalRequest)
           }catch{
-            logout()
+            logout(setTokenAndResetProjects)
             setToken(undefined)
           }
         }
