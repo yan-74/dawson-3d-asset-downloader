@@ -1,10 +1,10 @@
 import express from "express";
 import axios from "axios";
+import archiver from "archiver";
 import { pipeline } from "node:stream/promises";
 import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
-const token = "";
 
 // code referenced: https://stackoverflow.com/questions/71534322/http-stream-using-axios-node-js
 // https://dev.to/devin-rosario/how-to-nodejs-send-file-from-server-to-client-quickly-4267#:~:text=Can%20I%20stream%20a%20file,%23%23%20Additional%20Frequently%20Asked%20Questions
@@ -54,6 +54,47 @@ router.get('/download', async (req, res) => {
   }
 });
 
+// Flat batch zip for selected files
+// POST /api/v1/attachments/download/zip
+// Body: { files: [{ url, filename }], zipName: string }
+router.post("/download/zip", async (req, res) => {
+  const { files, zipName } = req.body;
+
+  if (!Array.isArray(files) || files.length === 0) {
+    return res.status(400).json({ error: "No files provided" });
+  }
+
+  const safeName = zipName ? `${zipName}` : "files";
+  //set headers for zip file download
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', `attachment; filename="${safeName}.zip"`);
+
+  // archiver code referenced from: https://www.archiverjs.com/docs/quickstart/
+  
+  //create archive & set compression level
+  const archive = archiver('zip', { zlib: { level: 6 } });
+  //pipe archive data to response
+  archive.pipe(res);
+
+  for (const { url, filename } of files) {
+    try{
+      const parsedUrl = new URL(url);
+      if(!parsedUrl.hostname.includes("amazonaws.com")) continue; //skip non-aws urls for security
+      //fetch s3 file as stream
+      const upstream = await axios.get(parsedUrl.toString(), {
+        responseType: 'stream',
+      }); 
+      //append to zip archive with correct path
+      archive.append(upstream.data, { name: `${safeName}/${filename}` });
+    } catch (error) {
+      console.error(`Skipping ${filename}:`, error.message);
+    }
+  }
+  //done appending files, finalize the archive
+  await archive.finalize();
+});
+
+// Cross-reference attachments vs versions
 router.post("/:projectId/crossreference", async (req, res) => {
   const token = req.headers.authorization;
 
@@ -71,7 +112,7 @@ router.post("/:projectId/crossreference", async (req, res) => {
       }),
       sgRequest(token, "/entity/attachments/_search", {
         filters,
-        fields: ["this_file", "filename", "content_type", "attachment_links"],
+        fields: ["this_file", "filename", "content_type", "attachment_links", "image"],
         page: {"size":500, "number":1},
         sort: ["code"]
       })
@@ -88,6 +129,7 @@ router.post("/:projectId/crossreference", async (req, res) => {
 
         const name = attachment.attributes.filename ?? '';
         const type = attachment.attributes.content_type ?? '';
+        const image = attachment.attributes.image ?? null;
 
         // skip auto-generated ShotGrid files
         if (type === 'video/webm' || name.includes('_filmstrip') || name.match(/^[a-f0-9]{16}_/)) continue;
@@ -101,6 +143,7 @@ router.post("/:projectId/crossreference", async (req, res) => {
                 filename: attachment.attributes.filename,
                 content_type: attachment.attributes.content_type,
                 url: attachment.attributes.this_file.url ?? null,
+                image: image
             });
         }
     }

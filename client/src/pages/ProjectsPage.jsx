@@ -1,21 +1,93 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
+import "./Modal.css";
+
+function sortProjects(projects, sortKey, sortDir) {
+	if (!sortKey) return projects;
+	//dir is 1 for ascending, -1 for descending
+	const dir = sortDir === "desc" ? -1 : 1;
+
+	return [...projects].sort((a, b) => {
+		//sort alphabetically by name
+		if (sortKey === "name") {
+			const av = a?.attributes?.name ?? "";
+			const bv = b?.attributes?.name ?? "";
+			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
+		}
+		//sort alphabetically by creator
+		if (sortKey === "creator") {
+			const av = a?.relationships?.created_by?.data?.name ?? "";
+			const bv = b?.relationships?.created_by?.data?.name ?? "";
+			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
+		}
+
+		//sort by created date
+		const at = new Date(a?.attributes?.created_at ?? 0).getTime();
+		const bt = new Date(b?.attributes?.created_at ?? 0).getTime();
+		return (at - bt) * dir;
+	});
+}
+
+function formatIsoDate(isoString) {
+	if (!isoString) return "";
+	const date = new Date(isoString);
+	if (Number.isNaN(date.getTime())) return "";
+	return new Intl.DateTimeFormat("en-GB", {
+		day: "2-digit",
+		month: "2-digit",
+		year: "numeric",
+	}).format(date);
+}
+
+function formatTags(tagsData) {
+	const tags = Array.isArray(tagsData) ? tagsData : [];
+	const tagList = tags
+		.map((tag) => tag?.name)
+		.filter(Boolean)
+		.join(", ");
+	return tagList || "Tags: N/A";
+}
+
+function formatCreatorName(createdByData) {
+	const creatorName = createdByData?.name?.trim();
+	return creatorName || "Unknown creator";
+}
 
 function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	const [errorMessage, setError] = useState();
+
+	useEffect(() => {
+		if (!token) return;
+		let ignore = false;
+		(async () => {
+			try {
+				const response = await axios.post("/api/v1/projects/", null, {
+					headers: { Authorization: token },
+				});
+				if (ignore) return;
+				const { data } = response.data;
+				setListOfProjects(Array.isArray(data) ? data : []);
+			} catch (error) {
+				if (ignore) return;
+				console.log(error);
+			}
+		})();
+
+		//cleanup function in-case the component unmounts before the async function finishes
+		return () => {
+			ignore = true;
+		};
+	}, [token, setListOfProjects]);
 
 	return (
 		<section>
 			<h1>Authenticate to autodesk</h1>
 			{errorMessage && <p>Error: {errorMessage}</p>}
 			<AuthenticateAutodesk setToken={setToken} setError={setError} />
-			<FetchAllProjects token={token} setListOfProjects={setListOfProjects} />
-			{/* <FetchAllVersion token={token} /> */}
-			{/* <FetchAttachments token={token} /> */}
 			{listOfProjects.length > 0 && (
-				<DisplayAllProjects listOfProjects={listOfProjects} />
+				<DisplayAllProjects listOfProjects={listOfProjects} token={token} />
 			)}
 		</section>
 	);
@@ -25,22 +97,20 @@ function AuthenticateAutodesk({ setToken, setError }) {
 	const authenticate = async (formData) => {
 		axios
 			.post(
-				"https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
+				"/api/v1/auth/me",
 				{
 					username: formData.get("username"),
 					password: formData.get("password"),
-					grant_type: "password",
 				},
 				{
 					headers: {
-						"Content-Type": "application/x-www-form-urlencoded",
-						Accept: "application/json",
+						"Content-Type":"application/json",
 					},
 				},
 			)
 			.then(function (response) {
 				setError(undefined);
-				setToken(response.data.access_token);
+				setToken(response.data.token);
 				console.log(response);
 			})
 			.catch(function (error) {
@@ -66,111 +136,332 @@ function AuthenticateAutodesk({ setToken, setError }) {
 	);
 }
 
-function FetchAllProjects({ token, setListOfProjects }) {
-	const fetchAllProjects = async () => {
-		axios
-			.post("/api/v1/projects/", null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				const { data } = response.data;
-				setListOfProjects(data);
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
+function DownloadProject({ project, token, onClose }){
+	const [isDownloading, setIsDownloading] = useState(false);
+	const [error, setError] = useState(null);
+	
+	const projectName = project?.attributes?.name ?? `project_${project?.id}`;
 
-	return (
-		<section>
-			<button onClick={fetchAllProjects}>Fetch all Projects</button>
-		</section>
-	);
-}
-
-function DisplayAllProjects({ listOfProjects }) {
-	const projectRowList = listOfProjects.map((project) => (
-		<tr key={project.id}>
-			<td>{project["id"]}</td>
-			<td>
-				<Link to={`/projects/${project.id}`}>
-					{project["attributes"]["name"]}
-				</Link>
-			</td>
-			<td>{project["type"]}</td>
-		</tr>
-	));
-
-	return (
-		<table>
-			<caption>All Projects</caption>
-			<thead>
-				<tr>
-					<th scope="col">ID</th>
-					<th scope="col">Name</th>
-					<th scope="col">Type</th>
-				</tr>
-			</thead>
-			<tbody>{projectRowList}</tbody>
-		</table>
-	);
-}
-
-/*function FetchAllVersion({ token }) {
-	const fetchVersions = async (formData) => {
-		axios
-			.post(`/api/v1/versions/${formData.get("projectid")}`, null, {
-				headers: { Authorization: token },
-			})
-			.then(function (response) {
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
-			});
-	};
-
-	return (
-		<section>
-			<h1>Fetch Versions</h1>
-			<form action={fetchVersions} method="POST">
-				<label htmlFor="projectid">Enter project id:</label>
-				<input name="projectid" id="projectid" />
-				<button type="submit">submit</button>
-			</form>
-		</section>
-	);
-}
-
-function FetchAttachments({ token }) {
-	const fetchVersions = async (formData) => {
-		axios
-			.post(
-				`/api/v1/attachments/${formData.get("projectid")}/crossreference`,
-				null,
-				{
-					headers: { Authorization: token },
+	//download code referenced from: https://stackoverflow.com/questions/50694881/how-to-download-file-in-react-js
+	const handleDownload = async () => {
+		setIsDownloading(true);
+		setError(null);
+		try{
+			const response = await fetch(`/api/v1/projects/${project.id}/download`, {
+				method: "POST",
+				headers: {
+					Authorization: token,
+					"Content-Type": "application/json"
 				},
-			)
-			.then(function (response) {
-				console.log(response);
-			})
-			.catch(function (error) {
-				console.log(error);
+				//send project name in body to be used as zip filename on backend
+				body: JSON.stringify({ projectName })
 			});
+
+			if(!response.ok) throw new Error(`Download failed: ${response.statusText}`);
+
+			//create blob from response
+			const blob = await response.blob();
+			const a = document.createElement("a");
+			//create temporary object URL from blob that a tag points to
+			a.href = URL.createObjectURL(blob);
+			a.download = `${projectName}.zip`;
+			//simulate click to trigger download
+			a.click();
+			URL.revokeObjectURL(a.href);
+			a.remove();
+			onClose();
+
+		} catch (error){
+			setError("Download failed");
+			console.error("Download failed", error);
+		} finally{
+			setIsDownloading(false);
+		}
+	}
+	return (
+		<div className="modal-overlay">
+			<div className="modal">
+				<h2>Download Project</h2>
+				<p>
+					Downloads all assets for <strong>{projectName}</strong> as a ZIP file,
+					organized by student, tag, and file type.
+				</p>
+				<p className="modal-folder-preview">
+					📁 {projectName} / Student / Tag / FileType / filename
+				</p>
+				{error && <p className="modal-error">{error}</p>}
+				<div className="modal-actions">
+					<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
+						Cancel
+					</button>
+					<button onClick={handleDownload} disabled={isDownloading}>
+						{isDownloading ? "Downloading..." : "Download Project"}
+					</button>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function DownloadSelectedProjects({ projects, token, onClose }){
+	const [isDownloading, setIsDownloading] = useState(false);
+	const [error, setError] = useState(null);
+	const [currentIndex, setCurrentIndex] = useState(0);
+
+	const total = Array.isArray(projects) ? projects.length : 0;
+
+	const handleDownload = async () => {
+		if (!total || isDownloading) return;
+		setIsDownloading(true);
+		setError(null);
+		setCurrentIndex(0);
+
+		try {
+			for (let i = 0; i < total; i++) {
+				const project = projects[i];
+				const projectName = project?.attributes?.name ?? `project_${project?.id}`;
+
+				const response = await fetch(`/api/v1/projects/${project.id}/download`, {
+					method: "POST",
+					headers: {
+						Authorization: token,
+						"Content-Type": "application/json",
+					},
+					//send project name in body to be used as zip filename on backend
+					body: JSON.stringify({ projectName }),
+				});
+
+				if (!response.ok) throw new Error(`Download failed: ${response.statusText}`);
+
+				const blob = await response.blob();
+				const a = document.createElement("a");
+				//create temporary object URL from blob that a tag points to
+				a.href = URL.createObjectURL(blob);
+				a.download = `${projectName}.zip`;
+				//simulate click to trigger download
+				a.click();
+				URL.revokeObjectURL(a.href);
+				a.remove();
+
+				setCurrentIndex(i + 1);
+				// small pause so browser has time to start download
+				// keeps downloads from clobbering one another in some browsers
+				// 250ms was chosen as a pragmatic default
+				// adjust if you need faster throughput
+				await new Promise((resolve) => setTimeout(resolve, 250));
+			}
+			onClose();
+		} catch (err) {
+			setError("Batch download failed");
+			console.error("Batch download failed", err);
+		} finally {
+			setIsDownloading(false);
+		}
 	};
 
 	return (
-		<section>
-			<h1>Fetch Attachment</h1>
-			<form action={fetchVersions} method="POST">
-				<label htmlFor="projectid">Enter project id:</label>
-				<input name="projectid" id="projectid" />
-				<button type="submit">submit</button>
-			</form>
-		</section>
+		<div className="modal-overlay">
+			<div className="modal">
+				<h2>Download Selected Projects</h2>
+				<p>Downloads {total} selected project(s) as individual ZIP files.</p>
+				<p className="modal-folder-preview">{currentIndex > 0 ? `Downloading ${currentIndex} of ${total}` : "Ready"}</p>
+				{error && <p className="modal-error">{error}</p>}
+				<div className="modal-actions">
+					<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
+						Cancel
+					</button>
+					<button onClick={handleDownload} disabled={isDownloading || total === 0}>
+						{isDownloading ? "Downloading..." : "Download Selected"}
+					</button>
+				</div>
+			</div>
+		</div>
 	);
-}*/
+}
+
+function DisplayAllProjects({ listOfProjects, token }) {
+	const [downloadProject, setDownloadProject] = useState(null);
+	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
+	const [downloadSelectedOpen, setDownloadSelectedOpen] = useState(false);
+	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'createdAt'
+	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
+
+	const [view, setView] = useState("list");
+
+	const selectedProjects = listOfProjects.filter((project) =>
+		selectedProjectKeys.has(String(project.id)),
+	);
+
+	const toggleSort = (key) => {
+		//if same column is clicked, flip sort direction
+		if (sortKey === key) {
+			setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+			return;
+		}
+		//if different column is clicked, sort new column ascending by default
+		setSortKey(key);
+		setSortDir("asc");
+	};
+
+	const sortArrow = (key) => {
+		if (sortKey !== key) return "⇅";
+		return sortDir === "asc" ? "▲" : "▼";
+	};
+
+	//re-computed when DisplayAllProjects re-renders
+	const sortedProjects = sortProjects(listOfProjects, sortKey, sortDir);
+
+	return (
+		<>
+			<div>
+				<button
+					onClick={() => setDownloadSelectedOpen(true)}
+					disabled={selectedProjects.length === 0}
+				>
+					Download Selected Projects
+				</button>
+				<button
+					onClick={() => setView("list")}
+					title="List view"
+				>☰</button>
+				<button
+					onClick={() => setView("thumbnail")}
+					title="Thumbnail view"
+				>⊞</button>
+			</div>
+
+			{view === "list" && (
+				<table>
+					<caption>All Projects</caption>
+					<thead>
+						<tr>
+							<th scope="col">Select</th>
+							<th scope="col">Project ID</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "name" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("name")}
+								>
+									Project Name <span className="sort-icon" aria-hidden="true">{sortArrow("name")}</span>
+								</button>
+							</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "creator" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("creator")}
+								>
+									Created By <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
+								</button>
+							</th>
+							<th scope="col">
+								<button
+									type="button"
+									className={sortKey === "createdAt" ? "sort-btn sort-btn--active" : "sort-btn"}
+									onClick={() => toggleSort("createdAt")}
+								>
+									Date Created <span className="sort-icon" aria-hidden="true">{sortArrow("createdAt")}</span>
+								</button>
+							</th>
+							<th scope="col">Tags</th>
+							<th scope="col">Download</th>
+						</tr>
+					</thead>
+					<tbody>
+						{sortedProjects.map((project) => (
+							<tr key={project.id}>
+								<td>
+									<input
+										type="checkbox"
+										checked={selectedProjectKeys.has(String(project.id))}
+										onChange={(e) => {
+											setSelectedProjectKeys((prev) => {
+												const next = new Set(prev);
+												const rowKey = String(project.id);
+												if (e.target.checked) next.add(rowKey);
+												else next.delete(rowKey);
+												return next;
+											});
+										}}
+										aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
+									/>
+								</td>
+								<td>{project?.id}</td>
+								<td>
+									<Link to={`/projects/${project.id}`}>
+										{project?.attributes?.name}
+									</Link>
+								</td>
+								<td>{formatCreatorName(project?.relationships?.created_by?.data)}</td>
+								<td>{formatIsoDate(project?.attributes?.created_at)}</td>
+								<td>{formatTags(project?.relationships?.tags?.data)}</td>
+								<td>
+									<button onClick={() => setDownloadProject(project)}>
+										Download Project
+									</button>
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			)}
+
+			{view === "thumbnail" && (
+				<div className="thumbnail-grid">
+					{listOfProjects.map((project) => {
+						return(
+							<div key={project.id} className="thumbnail-card">
+								<input
+									className="thumbnail-checkbox"
+									type="checkbox"
+									checked={selectedProjectKeys.has(String(project.id))}
+									onChange={(e) => {
+										setSelectedProjectKeys((prev) => {
+											const next = new Set(prev);
+											const rowKey = String(project.id);
+											if (e.target.checked) next.add(rowKey);
+											else next.delete(rowKey);
+											return next;
+										});
+									}}
+									aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
+								/>
+								<Link to={`projects/${project.id}`}>
+									{project?.attributes?.image ? <img src={project?.attributes?.image} alt={project?.attributes?.name} className="thumbnail-img" /> : <div className="thumbnail-placeholder">No Image</div>}
+								</Link>
+								<div className="thumbnail-info">
+									<Link to={`projects/${project.id}`}>
+										<strong>{project?.attributes?.name}</strong>
+									</Link>
+									<span>{formatCreatorName(project?.relationships?.created_by?.data)}</span>
+									<span>{formatIsoDate(project?.attributes?.created_at)}</span>
+									<span>{formatTags(project?.relationships?.tags?.data)}</span>
+									<button onClick={() => setDownloadProject(project)}>
+										Download Project
+									</button>
+								</div>
+							</div>
+						);
+					})}
+				</div>
+			)}
+			{downloadProject && (
+				<DownloadProject
+					project={downloadProject}
+					token={token}
+					onClose={() => setDownloadProject(null)}
+				/>
+			)}
+			{downloadSelectedOpen && (
+				<DownloadSelectedProjects
+					projects={selectedProjects}
+					token={token}
+					onClose={() => setDownloadSelectedOpen(false)}
+				/>
+			)}
+		</>
+	);
+}
 
 export default ProjectsPage;
