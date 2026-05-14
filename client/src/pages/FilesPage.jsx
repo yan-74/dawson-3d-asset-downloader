@@ -4,30 +4,37 @@ import axios from "axios";
 import "./FilesPage.css";
 import "./Modal.css";
 
+function normalizeText(value) {
+	return String(value ?? "").toLowerCase();
+}
+
+function getFileFieldText(file, field) {
+	switch (field) {
+		case "filename":
+			return file?.name ?? file?.filename ?? "";
+		case "creator":
+			return file?.student ?? "";
+		case "playlist":
+			return Array.isArray(file?.playlists) ? file.playlists.join(", ") : "";
+		case "tags":
+			return Array.isArray(file?.tags) ? file.tags.join(", ") : "";
+		case "type":
+			return getFileExtension(file?.filename ?? file?.name);
+		default:
+			return "";
+	}
+}
+
 function sortFiles(files, sortKey, sortDir) {
 	if (!sortKey) return files;
 	//dir is 1 for ascending, -1 for descending
 	const dir = sortDir === "desc" ? -1 : 1;
 
-	const getName = (file) => file?.name ?? file?.filename ?? "";
-	const getCreator = (file) => file?.student ?? "";
-	const getPlaylist = (file) =>
-		Array.isArray(file?.playlists) ? file.playlists.join(", ") : "";
-
 	return [...files].sort((a, b) => {
-		let av;
-		let bv;
-
-		if (sortKey === "name") {
-			av = getName(a);
-			bv = getName(b);
-		} else if (sortKey === "creator") {
-			av = getCreator(a);
-			bv = getCreator(b);
-		} else {
-			av = getPlaylist(a);
-			bv = getPlaylist(b);
-		}
+		const sortField =
+			sortKey === "name" ? "filename" : sortKey === "creator" ? "creator" : "playlist";
+		const av = getFileFieldText(a, sortField);
+		const bv = getFileFieldText(b, sortField);
 
 		//sort alphabetically by filename, creator, or playlist depending on sortKey
 		return av
