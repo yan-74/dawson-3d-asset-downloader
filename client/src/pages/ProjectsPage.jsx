@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { normalizeText } from "../utils/normalizeText.js";
 import "./ProjectsPage.css";
 import "./Modal.css";
-
-function normalizeText(value) {
-	return String(value ?? "").toLowerCase();
-}
 
 function getProjectFieldText(project, field) {
 	switch (field) {
