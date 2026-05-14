@@ -31,9 +31,9 @@ A tool for the 3D Animation department to filter and download files and student 
 - Copy the file `.env.example` from `/server` to the root of the project
 - Configure the environment variables inside the file
 #### Environment Variables
-- `SG_URL`: URL of the Autodesk Shotgrid site, leave this as is
-- `HMAC_SECRET`: String used in HMAC encryption of username, used for generating UID
-- `PORT`: Port on which the server will be hosted on
+- `SG_URL`: URL of the Autodesk Flow/Shotgrid site. Leave this as is, unless if the 3D staff decide to move their site.
+- `HMAC_SECRET`: String used in HMAC encryption of username, used for generating UID for authentication.
+- `PORT`: Port on which the server will be hosted on. By default, defaults to 3000.
 
 ### Developpment 
 #### Installing Node dependencies for frontend and backend
