@@ -85,12 +85,12 @@ Install non-dev node dependencies in both frontend and backend
 npm run setup-prod
 ``` 
 
-Generate the `dist` folder in the frontend React-Vite app (required for production)
+Generate the `dist` folder in the frontend React-Vite app (included in `npm run start`)
 ```sh
 npm run build
 ```
 
-Start the app in production mode (ie serve the compiled React app with Express)
+Start the app in production mode (ie build and serve the compiled React app with Express)
 ```sh
 npm run start
 ```
