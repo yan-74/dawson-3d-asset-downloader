@@ -264,6 +264,8 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		() => mergeFiles(listOfFiles, listOfExtraFiles),
 		[listOfFiles, listOfExtraFiles]
 	);
+	const [searchText, setSearchText] = useState("");
+	const [searchField, setSearchField] = useState("filename");
 	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'playlist'
 	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
 
@@ -272,15 +274,23 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	const [showDownloadModal, setShowDownloadModal] = useState(false);
 	const [view, setView] = useState("list");
 
-	const allSelected = combinedFiles.length > 0 && selectedRowKeys.size === combinedFiles.length;
-	//when all files are selected, toggle select all will clear selection, otherwise it will select all files
-	const toggleSelectAll = () => {
-		if (allSelected) {
-			setSelectedRowKeys(new Set());
-		} else {
-			setSelectedRowKeys(new Set(combinedFiles.map((file) => String(file.id))));
-		}
-	};
+	//only changes if the searchField or searchText changes
+	const filteredFiles = useMemo(() => {
+		const term = normalizeText(searchText).trim();
+		if (!term) return combinedFiles;
+
+		//run filter for each file, if callback returns true, keep file in filteredFiles, return array
+		return combinedFiles.filter((file) => {
+			//if all fields, check if any field contains the search term
+			if (searchField === "all") {
+				return ["filename", "creator", "type", "playlist", "tags"].some((field) =>
+					normalizeText(getFileFieldText(file, field)).includes(term)
+				);
+			}
+			//else checks specific field for saerch term
+			return normalizeText(getFileFieldText(file, searchField)).includes(term);
+		});
+	}, [combinedFiles, searchField, searchText]);
 
 	const selectedFiles = combinedFiles.filter((f) =>
 		selectedRowKeys.has(String(f.id))
@@ -303,7 +313,25 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		return sortDir === "asc" ? "▲" : "▼";
 	};
 
-	const filesToRender = sortFiles(combinedFiles, sortKey, sortDir);
+	const filesToRender = sortFiles(filteredFiles, sortKey, sortDir);
+
+	const allSelected =
+		filesToRender.length > 0 &&
+		filesToRender.every((file) => selectedRowKeys.has(String(file.id)));
+
+	// when all visible files are selected, toggle select all will clear selection for visible files,
+	// otherwise it will select all visible files
+	const toggleSelectAll = () => {
+		setSelectedRowKeys((prev) => {
+			const next = new Set(prev);
+			if (allSelected) {
+				for (const file of filesToRender) next.delete(String(file.id));
+				return next;
+			}
+			for (const file of filesToRender) next.add(String(file.id));
+			return next;
+		});
+	};
 
 	const fileRowList = filesToRender.map((file) => {
 		const rowKey = String(file.id)				
@@ -346,6 +374,33 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 
 	return (
 		<>
+			<div className="files-filterbar">
+				<input
+					id="file-search"
+					type="search"
+					value={searchText}
+					onChange={(e) => setSearchText(e.target.value)}
+					placeholder="Filter search"
+					aria-label="Search files"
+				/>
+				<select
+					id="file-search-field"
+					value={searchField}
+					onChange={(e) => setSearchField(e.target.value)}
+					aria-label="Select field to search"
+				>
+					<option value="filename">Filename</option>
+					<option value="creator">File creator</option>
+					<option value="type">File type</option>
+					<option value="playlist">Playlist</option>
+					<option value="tags">Tags</option>
+					<option value="all">All fields</option>
+				</select>
+				<p>
+					{filesToRender.length} files
+				</p>
+			</div>
+
 			<div>
 				<p>{selectedRowKeys.size} selected</p>
 				<button
