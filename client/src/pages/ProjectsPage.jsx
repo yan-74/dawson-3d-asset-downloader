@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
 import "./Modal.css";
+
+function normalizeText(value) {
+	return String(value ?? "").toLowerCase();
+}
 
 function getProjectFieldText(project, field) {
 	switch (field) {
@@ -10,6 +14,17 @@ function getProjectFieldText(project, field) {
 			return project?.attributes?.name ?? "";
 		case "creator":
 			return project?.relationships?.created_by?.data?.name ?? "";
+		case "tags": {
+			const tags = Array.isArray(project?.relationships?.tags?.data)
+				? project.relationships.tags.data
+				: [];
+			return tags
+				.map((tag) => tag?.name)
+				.filter(Boolean)
+				.join(", ");
+		}
+		case "createdAt":
+			return project?.attributes?.created_at ?? "";
 		default:
 			return "";
 	}
@@ -299,6 +314,8 @@ function DisplayAllProjects({ listOfProjects, token }) {
 	const [downloadProject, setDownloadProject] = useState(null);
 	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
 	const [downloadSelectedOpen, setDownloadSelectedOpen] = useState(false);
+	const [searchText, setSearchText] = useState("");
+	const [searchField, setSearchField] = useState("name");
 	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'createdAt'
 	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
 
@@ -324,11 +341,53 @@ function DisplayAllProjects({ listOfProjects, token }) {
 		return sortDir === "asc" ? "▲" : "▼";
 	};
 
+	//only changes if the searchField or searchText changes
+	const filteredProjects = useMemo(() => {
+		const term = normalizeText(searchText).trim();
+		if (!term) return listOfProjects;
+	
+		//run filter for each project, if callback returns true, keep project in filteredProjects, return array
+		return listOfProjects.filter((project) => {
+			//if all fields, check if any field contains the search term
+			if (searchField === "all") {
+				return ["name", "creator", "createdAt", "tags"].some((field) =>
+					normalizeText(getProjectFieldText(project, field)).includes(term),
+				);
+			}
+			//else checks specific field for saerch term
+			return normalizeText(getProjectFieldText(project, searchField)).includes(term);
+		});
+	}, [listOfProjects, searchField, searchText]);
+
 	//re-computed when DisplayAllProjects re-renders
-	const sortedProjects = sortProjects(listOfProjects, sortKey, sortDir);
+	const projectsToRender = sortProjects(filteredProjects, sortKey, sortDir);
 
 	return (
 		<>
+			<div className="files-filterbar">
+				<input
+					id="project-search"
+					type="search"
+					value={searchText}
+					onChange={(e) => setSearchText(e.target.value)}
+					placeholder="Filter search"
+					aria-label="Search projects"
+				/>
+				<select
+					id="project-search-field"
+					value={searchField}
+					onChange={(e) => setSearchField(e.target.value)}
+					aria-label="Select field to search"
+				>
+					<option value="name">Project name</option>
+					<option value="creator">Project creator</option>
+					<option value="createdAt">Date created</option>
+					<option value="tags">Tags</option>
+					<option value="all">All fields</option>
+				</select>
+				<p>{projectsToRender.length} projects</p>
+			</div>
+
 			<div>
 				<button
 					onClick={() => setDownloadSelectedOpen(true)}
@@ -385,7 +444,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 						</tr>
 					</thead>
 					<tbody>
-						{sortedProjects.map((project) => (
+						{projectsToRender.map((project) => (
 							<tr key={project.id}>
 								<td>
 									<input
@@ -425,7 +484,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 
 			{view === "thumbnail" && (
 				<div className="thumbnail-grid">
-					{listOfProjects.map((project) => {
+					{projectsToRender.map((project) => {
 						return(
 							<div key={project.id} className="thumbnail-card">
 								<input
