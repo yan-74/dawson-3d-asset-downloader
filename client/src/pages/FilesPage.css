@@ -95,3 +95,24 @@
 	gap: 0.25rem;
 	font-size: 0.85rem;
 }
+
+.files-filterbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin: 0.75rem 0;
+}
+
+.files-filterbar input[type="search"],
+.files-filterbar select {
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	padding: 0.35rem 0.5rem;
+	font: inherit;
+}
+
+.files-filterbar__count {
+	margin-left: auto;
+	font-size: 0.9rem;
+}
