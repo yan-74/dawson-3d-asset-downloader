@@ -1,8 +1,36 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { normalizeText } from "../utils/normalizeText.js";
 import "./ProjectsPage.css";
 import "./Modal.css";
+
+function getProjectFieldText(project, field) {
+	switch (field) {
+		case "name":
+			return project?.attributes?.name ?? "";
+		case "creator":
+			return project?.relationships?.created_by?.data?.name ?? "";
+		case "tags": {
+			const tags = Array.isArray(project?.relationships?.tags?.data)
+				? project.relationships.tags.data
+				: [];
+			return tags
+				.map((tag) => tag?.name)
+				.filter(Boolean)
+				.join(", ");
+		}
+		case "createdAt":
+			return project?.attributes?.created_at ?? "";
+		default:
+			return "";
+	}
+}
+
+function getProjectCreatedAtTime(project) {
+	const time = new Date(project?.attributes?.created_at ?? 0).getTime();
+	return Number.isNaN(time) ? 0 : time;
+}
 
 function sortProjects(projects, sortKey, sortDir) {
 	if (!sortKey) return projects;
@@ -12,20 +40,20 @@ function sortProjects(projects, sortKey, sortDir) {
 	return [...projects].sort((a, b) => {
 		//sort alphabetically by name
 		if (sortKey === "name") {
-			const av = a?.attributes?.name ?? "";
-			const bv = b?.attributes?.name ?? "";
+			const av = getProjectFieldText(a, "name");
+			const bv = getProjectFieldText(b, "name");
 			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
 		}
 		//sort alphabetically by creator
 		if (sortKey === "creator") {
-			const av = a?.relationships?.created_by?.data?.name ?? "";
-			const bv = b?.relationships?.created_by?.data?.name ?? "";
+			const av = getProjectFieldText(a, "creator");
+			const bv = getProjectFieldText(b, "creator");
 			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
 		}
 
 		//sort by created date
-		const at = new Date(a?.attributes?.created_at ?? 0).getTime();
-		const bt = new Date(b?.attributes?.created_at ?? 0).getTime();
+		const at = getProjectCreatedAtTime(a);
+		const bt = getProjectCreatedAtTime(b);
 		return (at - bt) * dir;
 	});
 }
@@ -283,14 +311,12 @@ function DisplayAllProjects({ listOfProjects, token }) {
 	const [downloadProject, setDownloadProject] = useState(null);
 	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
 	const [downloadSelectedOpen, setDownloadSelectedOpen] = useState(false);
+	const [searchText, setSearchText] = useState("");
+	const [searchField, setSearchField] = useState("name");
 	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'createdAt'
 	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
 
 	const [view, setView] = useState("list");
-
-	const selectedProjects = listOfProjects.filter((project) =>
-		selectedProjectKeys.has(String(project.id)),
-	);
 
 	const toggleSort = (key) => {
 		//if same column is clicked, flip sort direction
@@ -308,11 +334,57 @@ function DisplayAllProjects({ listOfProjects, token }) {
 		return sortDir === "asc" ? "▲" : "▼";
 	};
 
+	//only changes if the searchField or searchText changes
+	const filteredProjects = useMemo(() => {
+		const term = normalizeText(searchText).trim();
+		if (!term) return listOfProjects;
+	
+		//run filter for each project, if callback returns true, keep project in filteredProjects, return array
+		return listOfProjects.filter((project) => {
+			//if all fields, check if any field contains the search term
+			if (searchField === "all") {
+				return ["name", "creator", "createdAt", "tags"].some((field) =>
+					normalizeText(getProjectFieldText(project, field)).includes(term),
+				);
+			}
+			//else checks specific field for saerch term
+			return normalizeText(getProjectFieldText(project, searchField)).includes(term);
+		});
+	}, [listOfProjects, searchField, searchText]);
+
+	const selectedProjects = filteredProjects.filter((project) =>
+		selectedProjectKeys.has(String(project.id)),
+	);
+
 	//re-computed when DisplayAllProjects re-renders
-	const sortedProjects = sortProjects(listOfProjects, sortKey, sortDir);
+	const projectsToRender = sortProjects(filteredProjects, sortKey, sortDir);
 
 	return (
 		<>
+			<div className="files-filterbar">
+				<input
+					id="project-search"
+					type="search"
+					value={searchText}
+					onChange={(e) => setSearchText(e.target.value)}
+					placeholder="Filter search"
+					aria-label="Search projects"
+				/>
+				<select
+					id="project-search-field"
+					value={searchField}
+					onChange={(e) => setSearchField(e.target.value)}
+					aria-label="Select field to search"
+				>
+					<option value="name">Project name</option>
+					<option value="creator">Project creator</option>
+					<option value="createdAt">Date created</option>
+					<option value="tags">Tags</option>
+					<option value="all">All fields</option>
+				</select>
+				<p>{projectsToRender.length} projects</p>
+			</div>
+
 			<div>
 				<button
 					onClick={() => setDownloadSelectedOpen(true)}
@@ -369,7 +441,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 						</tr>
 					</thead>
 					<tbody>
-						{sortedProjects.map((project) => (
+						{projectsToRender.map((project) => (
 							<tr key={project.id}>
 								<td>
 									<input
@@ -409,7 +481,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 
 			{view === "thumbnail" && (
 				<div className="thumbnail-grid">
-					{listOfProjects.map((project) => {
+					{projectsToRender.map((project) => {
 						return(
 							<div key={project.id} className="thumbnail-card">
 								<input
