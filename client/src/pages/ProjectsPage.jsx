@@ -321,10 +321,6 @@ function DisplayAllProjects({ listOfProjects, token }) {
 
 	const [view, setView] = useState("list");
 
-	const selectedProjects = listOfProjects.filter((project) =>
-		selectedProjectKeys.has(String(project.id)),
-	);
-
 	const toggleSort = (key) => {
 		//if same column is clicked, flip sort direction
 		if (sortKey === key) {
@@ -358,6 +354,10 @@ function DisplayAllProjects({ listOfProjects, token }) {
 			return normalizeText(getProjectFieldText(project, searchField)).includes(term);
 		});
 	}, [listOfProjects, searchField, searchText]);
+
+	const selectedProjects = filteredProjects.filter((project) =>
+		selectedProjectKeys.has(String(project.id)),
+	);
 
 	//re-computed when DisplayAllProjects re-renders
 	const projectsToRender = sortProjects(filteredProjects, sortKey, sortDir);
