@@ -5,6 +5,9 @@ const app = express()
 
 app.use(express.json())
 
+// `./` instead of `../` because user are expected to run from root
+app.use(express.static('./client/dist/'))
+
 // routes to api
 app.use('/api', router)
 
