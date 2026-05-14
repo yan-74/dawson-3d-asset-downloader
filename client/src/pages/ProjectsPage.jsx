@@ -4,6 +4,22 @@ import { Link } from "react-router-dom";
 import "./ProjectsPage.css";
 import "./Modal.css";
 
+function getProjectFieldText(project, field) {
+	switch (field) {
+		case "name":
+			return project?.attributes?.name ?? "";
+		case "creator":
+			return project?.relationships?.created_by?.data?.name ?? "";
+		default:
+			return "";
+	}
+}
+
+function getProjectCreatedAtTime(project) {
+	const time = new Date(project?.attributes?.created_at ?? 0).getTime();
+	return Number.isNaN(time) ? 0 : time;
+}
+
 function sortProjects(projects, sortKey, sortDir) {
 	if (!sortKey) return projects;
 	//dir is 1 for ascending, -1 for descending
@@ -12,20 +28,20 @@ function sortProjects(projects, sortKey, sortDir) {
 	return [...projects].sort((a, b) => {
 		//sort alphabetically by name
 		if (sortKey === "name") {
-			const av = a?.attributes?.name ?? "";
-			const bv = b?.attributes?.name ?? "";
+			const av = getProjectFieldText(a, "name");
+			const bv = getProjectFieldText(b, "name");
 			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
 		}
 		//sort alphabetically by creator
 		if (sortKey === "creator") {
-			const av = a?.relationships?.created_by?.data?.name ?? "";
-			const bv = b?.relationships?.created_by?.data?.name ?? "";
+			const av = getProjectFieldText(a, "creator");
+			const bv = getProjectFieldText(b, "creator");
 			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
 		}
 
 		//sort by created date
-		const at = new Date(a?.attributes?.created_at ?? 0).getTime();
-		const bt = new Date(b?.attributes?.created_at ?? 0).getTime();
+		const at = getProjectCreatedAtTime(a);
+		const bt = getProjectCreatedAtTime(b);
 		return (at - bt) * dir;
 	});
 }
