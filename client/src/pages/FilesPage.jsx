@@ -1,12 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import axios from "axios";
+import { normalizeText } from "../utils/normalizeText.js";
 import "./FilesPage.css";
 import "./Modal.css";
-
-function normalizeText(value) {
-	return String(value ?? "").toLowerCase();
-}
 
 function getFileFieldText(file, field) {
 	switch (field) {
