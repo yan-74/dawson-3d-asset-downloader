@@ -314,23 +314,23 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	};
 
 	const filesToRender = sortFiles(filteredFiles, sortKey, sortDir);
+	const visibleRowKeys = filesToRender.map((file) => String(file.id));
 
+	//allSelected is only true when selection set is the visible keys
 	const allSelected =
-		filesToRender.length > 0 &&
-		filesToRender.every((file) => selectedRowKeys.has(String(file.id)));
+		visibleRowKeys.length > 0 &&
+		selectedRowKeys.size === visibleRowKeys.length &&
+		visibleRowKeys.every((key) => selectedRowKeys.has(key));
 
 	// when all visible files are selected, toggle select all will clear selection for visible files,
 	// otherwise it will select all visible files
 	const toggleSelectAll = () => {
-		setSelectedRowKeys((prev) => {
-			const next = new Set(prev);
-			if (allSelected) {
-				for (const file of filesToRender) next.delete(String(file.id));
-				return next;
-			}
-			for (const file of filesToRender) next.add(String(file.id));
-			return next;
-		});
+		//if all selected, clear selection, otherwise select all visible
+		if (allSelected) {
+			setSelectedRowKeys(new Set());
+			return;
+		}
+		setSelectedRowKeys(new Set(visibleRowKeys));
 	};
 
 	const fileRowList = filesToRender.map((file) => {
