@@ -11,7 +11,7 @@
     "build": "cd client && npm run build",
     "start": "npm run build && node server/bin/www",
     "setup-dev": "cd client && npm install && cd ../server && npm install",
-    "setup": "npm setup-dev",
+    "setup": "npm run setup-dev",
     "setup-prod": "cd client && npm install --omit-dev && cd ../server && npm install --omit-dev"
   },
   "repository": {
