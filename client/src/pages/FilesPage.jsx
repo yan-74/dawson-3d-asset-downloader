@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import axios from "axios";
 import { normalizeText } from "../utils/normalizeText.js";
 import "./FilesPage.css";
@@ -47,7 +47,8 @@ function FilesPage({ token }) {
 	const hasAnyFiles = listOfFiles.length > 0 || listOfExtraFiles.length > 0;
 
 	useEffect(() => {
-		if (!token || !projectId) return;
+		//redirect to login page to get token if not have it
+		if (!token || !projectId)  return;
 		let ignore = false;
 
 		(async () => {
@@ -78,20 +79,24 @@ function FilesPage({ token }) {
 		};
 	}, [token, projectId]);
 
-    return (
-        <section>
-            <Link to="/">Back to Projects</Link>
-            <h1>Files</h1>
-			{hasAnyFiles && (
-				<DisplayAllFiles
-					key={projectId}
-					token={token}
-					listOfFiles={listOfFiles}
-					listOfExtraFiles={listOfExtraFiles}
-				/>
-			)}
-        </section>
-    );
+	if (!token) {
+			return <Navigate to="/login" replace />;
+	}
+
+	return (
+			<section>
+					<Link to="/">Back to Projects</Link>
+					<h1>Files</h1>
+		{hasAnyFiles && (
+			<DisplayAllFiles
+				key={projectId}
+				token={token}
+				listOfFiles={listOfFiles}
+				listOfExtraFiles={listOfExtraFiles}
+			/>
+		)}
+			</section>
+	);
 }
 
 function buildDownloadHref(file) {
