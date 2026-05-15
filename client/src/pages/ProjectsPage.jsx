@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { normalizeText } from "../utils/normalizeText.js";
 import "./ProjectsPage.css";
 import "./Modal.css";
+import Logout from "./Logout.jsx";
 
 function getProjectFieldText(project, field) {
 	switch (field) {
@@ -83,9 +84,7 @@ function formatCreatorName(createdByData) {
 	return creatorName || "Unknown creator";
 }
 
-function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
-	const [errorMessage, setError] = useState();
-
+function ProjectsPage({ token, setTokenAndResetProjects, listOfProjects, setListOfProjects }) {
 	useEffect(() => {
 		if (!token) return;
 		let ignore = false;
@@ -109,11 +108,14 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 		};
 	}, [token, setListOfProjects]);
 
+
+	if (!token) {
+			return <Navigate to="/login" replace />;
+	}
+
 	return (
 		<section>
-			<h1>Authenticate to autodesk</h1>
-			{errorMessage && <p>Error: {errorMessage}</p>}
-			<AuthenticateAutodesk setToken={setToken} setError={setError} />
+			<Logout setTokenAndResetProjects={setTokenAndResetProjects}></Logout>
 			{listOfProjects.length > 0 && (
 				<DisplayAllProjects listOfProjects={listOfProjects} token={token} />
 			)}
@@ -121,48 +123,7 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	);
 }
 
-function AuthenticateAutodesk({ setToken, setError }) {
-	const authenticate = async (formData) => {
-		axios
-			.post(
-				"/api/v1/auth/me",
-				{
-					username: formData.get("username"),
-					password: formData.get("password"),
-				},
-				{
-					headers: {
-						"Content-Type":"application/json",
-					},
-				},
-			)
-			.then(function (response) {
-				setError(undefined);
-				setToken(response.data.token);
-				console.log(response);
-			})
-			.catch(function (error) {
-				setToken(undefined);
-				if (error.response) {
-					setError(`${JSON.stringify(error.response.data)}`);
-				} else {
-					setError(`${error.code}:${error.message}`);
-				}
-			});
-	};
 
-	return (
-		<section>
-			<form action={authenticate} method="POST">
-				<label htmlFor="username">Input username:</label>
-				<input name="username" id="username" />
-				<label htmlFor="password">Input password:</label>
-				<input name="password" id="password" type="password" />
-				<button type="submit">submit</button>
-			</form>
-		</section>
-	);
-}
 
 function DownloadProject({ project, token, onClose }){
 	const [isDownloading, setIsDownloading] = useState(false);
