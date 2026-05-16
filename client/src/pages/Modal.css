@@ -69,6 +69,54 @@
     font-size: 0.9rem;
 }
 
+/* Download Options modal (ProjectsPage) */
+
+.download-options-modal {
+    min-width: 520px;
+    max-width: 720px;
+}
+
+.download-options-title {
+    text-align: center;
+    color: #1f6fff;
+    font-weight: 500;
+}
+
+.download-options-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.download-options-subtitle {
+    margin: 0;
+    color: #2f3f55;
+}
+
+.download-options-radio-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.download-options-radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #2f3f55;
+}
+
+.download-options-radio input[type="radio"] {
+    accent-color: #1f6fff;
+    width: 20px;
+    height: 20px;
+}
+
+.download-options-actions {
+    justify-content: center;
+}
+
 .table-toolbar {
     display: flex;
     align-items: center;
