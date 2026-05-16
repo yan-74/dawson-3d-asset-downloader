@@ -29,7 +29,15 @@ function sortFiles(files, sortKey, sortDir) {
 
 	return [...files].sort((a, b) => {
 		const sortField =
-			sortKey === "name" ? "filename" : sortKey === "creator" ? "creator" : "playlist";
+			sortKey === "name"
+				? "filename"
+				: sortKey === "creator"
+					? "creator"
+					: sortKey === "type"
+						? "type"
+						: sortKey === "tags"
+							? "tags"
+							: "playlist";
 		const av = getFileFieldText(a, sortField);
 		const bv = getFileFieldText(b, sortField);
 
@@ -44,7 +52,6 @@ function FilesPage({ token }) {
     const { projectId } = useParams();
     const [listOfFiles, setListOfFiles] = useState([]);
     const [listOfExtraFiles, setListOfExtraFiles] = useState([]);
-	const hasAnyFiles = listOfFiles.length > 0 || listOfExtraFiles.length > 0;
 
 	useEffect(() => {
 		//redirect to login page to get token if not have it
@@ -84,17 +91,13 @@ function FilesPage({ token }) {
 	}
 
 	return (
-			<section>
-					<Link to="/">Back to Projects</Link>
-					<h1>Files</h1>
-		{hasAnyFiles && (
-			<DisplayAllFiles
-				key={projectId}
-				token={token}
-				listOfFiles={listOfFiles}
-				listOfExtraFiles={listOfExtraFiles}
-			/>
-		)}
+			<section className="assets-page">
+				<DisplayAllFiles
+					key={projectId}
+					token={token}
+					listOfFiles={listOfFiles}
+					listOfExtraFiles={listOfExtraFiles}
+				/>
 			</section>
 	);
 }
@@ -106,16 +109,6 @@ function buildDownloadHref(file) {
 	const filename = file?.filename ?? file?.name ?? "download";
 	const params = new URLSearchParams({ url, filename });
 	return `/api/v1/attachments/download?${params.toString()}`;
-}
-
-function formatFileTags(tags) {
-	if (!Array.isArray(tags) || tags.length === 0) return "Tags: N/A";
-	return tags.join(", ");
-}
-
-function formatPlaylists(playlists) {
-	if (!Array.isArray(playlists) || playlists.length === 0) return "Playlists: N/A";
-	return playlists.join(", ");
 }
 
 function formatCreatorName(creatorName) {
@@ -217,7 +210,7 @@ function DownloadFiles({ selectedFiles, token, onClose}){
 
 	return(
 		<div className="modal-overlay">
-			<div className="modal">
+			<div className="modal files-download-modal">
 				<h2>Download Options</h2>
 				<p>{selectedFiles.length} file{selectedFiles.length !== 1 ? "s" : ""} selected</p>
 
@@ -267,8 +260,10 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		[listOfFiles, listOfExtraFiles]
 	);
 	const [searchText, setSearchText] = useState("");
-	const [searchField, setSearchField] = useState("filename");
-	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'playlist'
+	const [searchFields, setSearchFields] = useState(
+		() => new Set(["filename", "creator", "type", "playlist", "tags"])
+	);
+	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'type' | 'playlist' | 'tags'
 	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
 
 	//stores which rows are checked using a set
@@ -281,20 +276,19 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		const term = normalizeText(searchText).trim();
 		if (!term) return combinedFiles;
 
+		const fieldsToSearch = searchFields.size
+			? Array.from(searchFields)
+			: ["filename", "creator", "type", "playlist", "tags"];
+
 		//run filter for each file, if callback returns true, keep file in filteredFiles, return array
 		return combinedFiles.filter((file) => {
-			//if all fields, check if any field contains the search term
-			if (searchField === "all") {
-				return ["filename", "creator", "type", "playlist", "tags"].some((field) =>
-					normalizeText(getFileFieldText(file, field)).includes(term)
-				);
-			}
-			//else checks specific field for saerch term
-			return normalizeText(getFileFieldText(file, searchField)).includes(term);
+			return fieldsToSearch.some((field) =>
+				normalizeText(getFileFieldText(file, field)).includes(term)
+			);
 		});
-	}, [combinedFiles, searchField, searchText]);
+	}, [combinedFiles, searchFields, searchText]);
 
-	const selectedFiles = combinedFiles.filter((f) =>
+	const selectedFiles = filteredFiles.filter((f) =>
 		selectedRowKeys.has(String(f.id))
 	);
 	const selectedFilesCount = selectedFiles.length;
@@ -318,30 +312,31 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	const filesToRender = sortFiles(filteredFiles, sortKey, sortDir);
 	const visibleRowKeys = filesToRender.map((file) => String(file.id));
 
-	//allSelected is only true when selection set is the visible keys
 	const allSelected =
 		visibleRowKeys.length > 0 &&
-		selectedRowKeys.size === visibleRowKeys.length &&
 		visibleRowKeys.every((key) => selectedRowKeys.has(key));
 
-	// when all visible files are selected, toggle select all will clear selection for visible files,
-	// otherwise it will select all visible files
-	const toggleSelectAll = () => {
-		//if all selected, clear selection, otherwise select all visible
-		if (allSelected) {
-			setSelectedRowKeys(new Set());
-			return;
-		}
-		setSelectedRowKeys(new Set(visibleRowKeys));
+	const handleSelectAllToggle = (checked) => {
+		setSelectedRowKeys((prev) => {
+			const next = new Set(prev);
+			if (checked) {
+				for (const key of visibleRowKeys) next.add(key);
+			} else {
+				for (const key of visibleRowKeys) next.delete(key);
+			}
+			return next;
+		});
 	};
 
 	const fileRowList = filesToRender.map((file) => {
 		const rowKey = String(file.id)				
 		const isSelected = selectedRowKeys.has(rowKey);
+		const tagText = getFileFieldText(file, "tags");
+		const playlistText = getFileFieldText(file, "playlist");
 
 		return (
-			<tr key={rowKey}>
-				<td>
+			<tr key={rowKey} className={isSelected ? "is-selected" : ""}>
+				<td className="assets-col-select">
 					<input
 						type="checkbox"
 						checked={isSelected}
@@ -357,8 +352,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 						aria-label={`Select ${file?.name ?? file?.filename ?? "file"}`}
 					/>
 				</td>
-				<td>{file?.id}</td>
-				<td>
+				<td className="assets-col-name">
 					{(() => {
 						const href = buildDownloadHref(file);
 						const label = file?.name ?? file?.filename ?? "Unknown";
@@ -366,111 +360,164 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 						return <a href={href}>{label}</a>;
 					})()}
 				</td>
-				<td>{formatCreatorName(file?.student)}</td>
-				<td>.{getFileExtension(file?.filename ?? file?.name)}</td>
-				<td>{formatPlaylists(file?.playlists)}</td>
-				<td>{formatFileTags(file?.tags)}</td>
+				<td className="assets-col-creator">{formatCreatorName(file?.student)}</td>
+				<td className="assets-col-type">.{getFileExtension(file?.filename ?? file?.name)}</td>
+				<td className="assets-col-playlist">{playlistText}</td>
+				<td className="assets-col-tags">{tagText}</td>
 			</tr>
 		);
 	});
 
 	return (
 		<>
-			<div className="files-filterbar">
-				<input
-					id="file-search"
-					type="search"
-					value={searchText}
-					onChange={(e) => setSearchText(e.target.value)}
-					placeholder="Filter search"
-					aria-label="Search files"
-				/>
-				<select
-					id="file-search-field"
-					value={searchField}
-					onChange={(e) => setSearchField(e.target.value)}
-					aria-label="Select field to search"
-				>
-					<option value="filename">Filename</option>
-					<option value="creator">File creator</option>
-					<option value="type">File type</option>
-					<option value="playlist">Playlist</option>
-					<option value="tags">Tags</option>
-					<option value="all">All fields</option>
-				</select>
-				<p>
-					{filesToRender.length} files
-				</p>
-			</div>
-
-			<div>
-				<p>{selectedRowKeys.size} selected</p>
+			<div className="assets-header">
+				<h1 className="assets-title">PROJECT ASSETS</h1>
+				<Link to="/">Back to Projects</Link>
 				<button
+					type="button"
+					className="assets-primary-btn"
 					onClick={() => setShowDownloadModal(true)}
 					disabled={selectedFilesCount === 0}
 				>
-					Download Selected Files
-				</button>
-				<button onClick={() => setView("list")} title="List view">
-					☰
-				</button>
-				<button onClick={() => setView("thumbnail")} title="Thumbnail view">
-					⊞
+					Download Assets
 				</button>
 			</div>
 
+			<div className="assets-controls">
+				<div className="assets-search">
+					<label className="assets-search-label" htmlFor="asset-search">
+						Filter Search
+					</label>
+					<div className="assets-search-inputwrap">
+						<input
+							id="asset-search"
+							type="search"
+							value={searchText}
+							onChange={(e) => setSearchText(e.target.value)}
+							aria-label="Filter search"
+						/>
+						<span className="assets-search-icon" aria-hidden="true">⌕</span>
+					</div>
+				</div>
+
+				<div className="assets-field-filters" aria-label="Filter fields">
+					{[
+						{ key: "filename", label: "Asset Name" },
+						{ key: "creator", label: "Asset Creator" },
+						{ key: "type", label: "File Type" },
+						{ key: "playlist", label: "Playlist" },
+						{ key: "tags", label: "Tags" },
+					].map(({ key, label }) => (
+						<label key={key} className="assets-field-filter">
+							<input
+								type="checkbox"
+								checked={searchFields.has(key)}
+								onChange={(e) => {
+									setSearchFields((prev) => {
+										const next = new Set(prev);
+										if (e.target.checked) next.add(key);
+										else next.delete(key);
+										return next;
+									});
+								}}
+								aria-label={`Filter by ${label}`}
+							/>
+							<span>{label}</span>
+						</label>
+					))}
+				</div>
+			</div>
+
+			<div className="assets-table-toolbar">
+				<label className="assets-selectall">
+					<input
+						type="checkbox"
+						checked={allSelected}
+						onChange={(e) => handleSelectAllToggle(e.target.checked)}
+						aria-label="Select all assets"
+					/>
+					<span>Select All</span>
+				</label>
+				<div className="assets-view-toggle" aria-label="View mode">
+					<button
+						type="button"
+						className={view === "list" ? "assets-view-btn active" : "assets-view-btn"}
+						onClick={() => setView("list")}
+						title="Asset View"
+					>
+						☰
+					</button>
+					<button
+						type="button"
+						className={view === "thumbnail" ? "assets-view-btn active" : "assets-view-btn"}
+						onClick={() => setView("thumbnail")}
+						title="Thumbnail view"
+					>
+						⊞
+					</button>
+				</div>
+			</div>
+
 			{view === "list" && (
-				<table>
-					<caption>All Files</caption>
-					<thead>
-						<tr>
-							<th scope="col">
-								<input
-									type="checkbox"
-									checked={allSelected}
-									onChange={toggleSelectAll}
-									aria-label="Select all files"
-								/>
-							</th>
-							<th scope="col">Select</th>
-							<th scope="col">ID</th>
-							<th scope="col">
-								<button
-									type="button"
-									className={sortKey === "name" ? "sort-btn sort-btn--active" : "sort-btn"}
-									onClick={() => toggleSort("name")}
-								>
-									File Name <span className="sort-icon" aria-hidden="true">{sortArrow("name")}</span>
-								</button>
-							</th>
-							<th scope="col">
-								<button
-									type="button"
-									className={sortKey === "creator" ? "sort-btn sort-btn--active" : "sort-btn"}
-									onClick={() => toggleSort("creator")}
-								>
-									Created By <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
-								</button>
-							</th>
-							<th scope="col">File Type</th>
-							<th scope="col">
-								<button
-									type="button"
-									className={sortKey === "playlist" ? "sort-btn sort-btn--active" : "sort-btn"}
-									onClick={() => toggleSort("playlist")}
-								>
-									Playlist <span className="sort-icon" aria-hidden="true">{sortArrow("playlist")}</span>
-								</button>
-							</th>
-							<th scope="col">Tags</th>
-						</tr>
-					</thead>
-					<tbody>{fileRowList}</tbody>
-				</table>
+				<div className="assets-table-wrap">
+					<table className="assets-table">
+						<thead>
+							<tr>
+								<th scope="col" className="assets-col-select"></th>
+								<th scope="col" className="assets-col-name">
+									<button
+										type="button"
+										className={sortKey === "name" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("name")}
+									>
+										Asset Name <span className="sort-icon" aria-hidden="true">{sortArrow("name")}</span>
+									</button>
+								</th>
+								<th scope="col" className="assets-col-creator">
+									<button
+										type="button"
+										className={sortKey === "creator" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("creator")}
+									>
+										Asset Creator <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
+									</button>
+								</th>
+								<th scope="col" className="assets-col-type">
+									<button
+										type="button"
+										className={sortKey === "type" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("type")}
+									>
+										File Type <span className="sort-icon" aria-hidden="true">{sortArrow("type")}</span>
+									</button>
+								</th>
+								<th scope="col" className="assets-col-playlist">
+									<button
+										type="button"
+										className={sortKey === "playlist" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("playlist")}
+									>
+										Playlist <span className="sort-icon" aria-hidden="true">{sortArrow("playlist")}</span>
+									</button>
+								</th>
+								<th scope="col" className="assets-col-tags">
+									<button
+										type="button"
+										className={sortKey === "tags" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("tags")}
+									>
+										Tags <span className="sort-icon" aria-hidden="true">{sortArrow("tags")}</span>
+									</button>
+								</th>
+							</tr>
+						</thead>
+						<tbody>{fileRowList}</tbody>
+					</table>
+				</div>
 			)}
 
 			{view === "thumbnail" && (
-				<div className="thumbnail-grid">
+				<div className="thumbnail-grid assets-thumbnail-grid">
 					{filesToRender.map((file) => {
 						const rowKey = String(file.id);
 						const isSelected = selectedRowKeys.has(rowKey);
@@ -478,7 +525,10 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 						const href = buildDownloadHref(file);
 
 						return (
-							<div key={rowKey} className="thumbnail-card">
+							<div
+								key={rowKey}
+								className={isSelected ? "thumbnail-card thumbnail-card--selected" : "thumbnail-card"}
+							>
 								<input
 									className="thumbnail-checkbox"
 									type="checkbox"
@@ -494,19 +544,17 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 									aria-label={`Select ${fileName}`}
 								/>
 								{file?.image ? (
-									<a href={href ?? "#"} onClick={(e) => !href && e.preventDefault()}>
+									<a className="assets-thumb-link" href={href ?? "#"} onClick={(e) => !href && e.preventDefault()}>
 										<img src={file.image} alt={fileName} className="thumbnail-img" />
 									</a>
 								) : (
-									<div className="thumbnail-placeholder">No Image</div>
+									<div className="thumbnail-placeholder assets-thumb-placeholder">Asset Thumbnail</div>
 								)}
-								<div className="thumbnail-info">
-									{href ? <a href={href}>{fileName}</a> : <strong>{fileName}</strong>}
-									<span>{formatCreatorName(file?.student)}</span>
-									<span>.{getFileExtension(file?.filename ?? file?.name)}</span>
-									<span>{formatPlaylists(file?.playlists)}</span>
-									<span>{formatFileTags(file?.tags)}</span>
-									{href && <a href={href}>Download File</a>}
+								<div className="thumbnail-info assets-thumb-info">
+									<div className="assets-thumb-name">{fileName}</div>
+									<div className="assets-thumb-creator">{formatCreatorName(file?.student)}</div>
+									<div className="assets-thumb-type">File Type: .{getFileExtension(file?.filename ?? file?.name)}</div>
+									<div className="assets-thumb-tags">Tags: {getFileFieldText(file, "tags") || "N/A"}</div>
 								</div>
 							</div>
 						);
