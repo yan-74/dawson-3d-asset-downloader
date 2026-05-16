@@ -3,9 +3,6 @@ import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import "./AuthPage.css";
 
-// Replace this with your real URL when ready.
-const FORGOT_PASSWORD_URL = "#";
-
 // prevents non email input / basic validation
 function isValidEmail(value) {
   const email = String(value || "").trim();
@@ -104,8 +101,9 @@ function AuthenticateAutodesk({ token, setToken }) {
               />
             </div>
 
+            {/* link to Autodesk password reset page */}
             <div className="login-forgot">
-              <a href={FORGOT_PASSWORD_URL}>Forgot Password?</a>
+              <a href="https://www.autodesk.com/support/account/manage/use/reset">Forgot Password?</a>
             </div>
 
             {errorMessage && <p className="login-error">{errorMessage}</p>}
