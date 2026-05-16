@@ -3,12 +3,6 @@ import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import "./AuthPage.css";
 
-// prevents non email input / basic validation
-function isValidEmail(value) {
-  const email = String(value || "").trim();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
 function AuthenticateAutodesk({ token, setToken }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,12 +19,7 @@ function AuthenticateAutodesk({ token, setToken }) {
     setErrorMessage("");
     setEmailError("");
 
-    if (!isValidEmail(email)) {
-      setEmailError(
-        "Invalid email. Please enter the email used for your Flow Production account.",
-      );
-      return;
-    }
+
 
     setIsSubmitting(true);
     try {
@@ -76,14 +65,14 @@ function AuthenticateAutodesk({ token, setToken }) {
             }}
           >
             <div className="login-field">
-              <label htmlFor="email">Email:</label>
+              <label htmlFor="username">Username:</label>
               <input
-                id="email"
-                type="email"
+                id="username"
+                type="text"
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
+                placeholder="Username"
                 required
               />
               {emailError && <p className="login-error">{emailError}</p>}
