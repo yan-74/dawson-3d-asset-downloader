@@ -560,10 +560,6 @@ function DisplayAllProjects({ listOfProjects, token }) {
 				</div>
 			)}
 
-			<div className="projects-view-label" aria-live="polite">
-				{view === "list" ? "Project List View" : "Project Thumbnail View"}
-			</div>
-
 			{downloadOptionsOpen && (
 				<DownloadOptionsModal
 					projects={selectedProjects}
