@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import "./fonts.css";
 import { BrowserRouter, Route, Routes, } from "react-router-dom";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import FilesPage from "./pages/FilesPage.jsx";
@@ -102,7 +103,7 @@ function App() {
         />
         <Route
           path="/projects/:projectId"
-          element={<FilesPage token={token} />}
+          element={<FilesPage token={token} setTokenAndResetProjects={setTokenAndResetProjects} />}
         />
       </Routes>
     </BrowserRouter>

@@ -17,6 +17,7 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    color: #2f3f55;
 }
 
 .modal h2 {
@@ -43,6 +44,34 @@
     border: 1px solid #ccc;
     border-radius: 4px;
     font-size: 1rem;
+    font: inherit;
+    color: inherit;
+    background: white;
+}
+
+.modal button {
+    border: 1px solid #1f6fff;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font: inherit;
+    cursor: pointer;
+    background: #1f6fff;
+    color: white;
+}
+
+.modal button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.modal button.modal-cancel {
+    background: white;
+    color: #2f3f55;
+    border-color: #c8d6ea;
+}
+
+.modal button.modal-cancel:hover {
+    border-color: #8fb3e6;
 }
 
 .modal-actions {
@@ -67,6 +96,54 @@
     border-radius: 4px;
     font-family: monospace;
     font-size: 0.9rem;
+}
+
+/* Download Options modal (ProjectsPage) */
+
+.download-options-modal {
+    min-width: 520px;
+    max-width: 720px;
+}
+
+.download-options-title {
+    text-align: center;
+    color: #1f6fff;
+    font-weight: 500;
+}
+
+.download-options-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.download-options-subtitle {
+    margin: 0;
+    color: #2f3f55;
+}
+
+.download-options-radio-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.download-options-radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #2f3f55;
+}
+
+.download-options-radio input[type="radio"] {
+    accent-color: #1f6fff;
+    width: 20px;
+    height: 20px;
+}
+
+.download-options-actions {
+    justify-content: center;
 }
 
 .table-toolbar {
