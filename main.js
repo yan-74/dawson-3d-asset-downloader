@@ -2,6 +2,7 @@ const {app, BrowserWindow} = require("electron");
 const { spawn } = require('child_process');
 const path = require('path');
 
+//load dotenv
 require('dotenv').config({ path: path.join(__dirname, 'server', '.env') });
 
 let mainWindow;
