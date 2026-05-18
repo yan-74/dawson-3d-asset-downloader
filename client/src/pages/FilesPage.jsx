@@ -374,7 +374,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		<>
 			<div className="assets-header">
 				<h1 className="assets-title">PROJECT ASSETS</h1>
-				<Link to="/">Back to Projects</Link>
+				<Link className="assets-back-link" to="/">Back to Projects</Link>
 				<button
 					type="button"
 					className="assets-primary-btn"
