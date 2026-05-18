@@ -15,10 +15,32 @@
     margin: 8px 0 10px;
 }
 
+.projects-page .logout-wrap {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+
+.projects-page .logout-btn {
+    background: #ffffff;
+    color: #1f6fff;
+    border: 1px solid #c8d6ea;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.projects-page .logout-btn:hover {
+    border-color: #1f6fff;
+    background: #eef4ff;
+}
+
 .projects-title {
     margin: 0;
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 600;
+	letter-spacing: 0.2px;
     color: #0b4fd6;
 }
 

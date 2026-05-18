@@ -343,7 +343,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 	return (
 		<>
 			<div className="projects-header">
-				<h1 className="projects-title">Listed Projects</h1>
+				<h1 className="projects-title">LISTED PROJECTS</h1>
 				<div className="projects-header-actions">
 					<button
 						type="button"
