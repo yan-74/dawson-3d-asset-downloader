@@ -134,6 +134,11 @@
 	background: #f6fbff;
 }
 
+.assets-selected-count {
+	font-size: 17px;
+	color: #2e3c4f;
+}
+
 .assets-selectall {
 	display: inline-flex;
 	align-items: center;
