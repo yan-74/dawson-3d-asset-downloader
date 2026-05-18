@@ -27,7 +27,7 @@ A tool for the 3D Animation department to filter and download files and student 
 ## Running the project
 
 ### ENV Setup
-- Some enviroment variables are required
+- **Before doing anything**, some enviroment variables are required
 - Copy the file `.env.example` from `/server` to the root of the project
 - Configure the environment variables inside the file
 #### Environment Variables
