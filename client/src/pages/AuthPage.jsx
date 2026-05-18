@@ -92,7 +92,9 @@ function AuthenticateAutodesk({ token, setToken }) {
 
             {/* link to Autodesk password reset page */}
             <div className="login-forgot">
-              <a href="https://www.autodesk.com/support/account/manage/use/reset">Forgot Password?</a>
+              <a href="https://www.autodesk.com/support/account/manage/use/reset" target="_blank" rel="noopener noreferrer">
+                Forgot Password?
+              </a>
             </div>
 
             {errorMessage && <p className="login-error">{errorMessage}</p>}
