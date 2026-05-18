@@ -503,7 +503,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 										{formatCreatorName(project?.relationships?.created_by?.data)}
 									</td>
 									<td className="projects-col-date">{formatIsoDate(project?.attributes?.created_at)}</td>
-									<td className="projects-col-tags">{getProjectFieldText(project, "tags")}</td>
+									<td className="projects-col-tags">{getProjectFieldText(project, "tags") || "No tags"}</td>
 								</tr>
 							))}
 						</tbody>
@@ -552,7 +552,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 										{formatCreatorName(project?.relationships?.created_by?.data)}
 									</div>
 									<div className="projects-thumb-date">{formatIsoDate(project?.attributes?.created_at)}</div>
-									<div className="projects-thumb-tags">Tags: {getProjectFieldText(project, "tags") || "N/A"}</div>
+									<div className="projects-thumb-tags">Tags: {getProjectFieldText(project, "tags") || "No tags"}</div>
 								</div>
 							</div>
 						);

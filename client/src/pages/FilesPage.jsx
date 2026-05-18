@@ -331,8 +331,8 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	const fileRowList = filesToRender.map((file) => {
 		const rowKey = String(file.id)				
 		const isSelected = selectedRowKeys.has(rowKey);
-		const tagText = getFileFieldText(file, "tags");
-		const playlistText = getFileFieldText(file, "playlist");
+		const tagText = getFileFieldText(file, "tags").trim();
+		const playlistText = getFileFieldText(file, "playlist").trim();
 
 		return (
 			<tr key={rowKey} className={isSelected ? "is-selected" : ""}>
@@ -362,8 +362,8 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 				</td>
 				<td className="assets-col-creator">{formatCreatorName(file?.student)}</td>
 				<td className="assets-col-type">.{getFileExtension(file?.filename ?? file?.name)}</td>
-				<td className="assets-col-playlist">{playlistText}</td>
-				<td className="assets-col-tags">{tagText}</td>
+				<td className="assets-col-playlist">{playlistText || "No playlists"}</td>
+				<td className="assets-col-tags">{tagText || "No tags"}</td>
 			</tr>
 		);
 	});
@@ -554,7 +554,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 									<div className="assets-thumb-name">{fileName}</div>
 									<div className="assets-thumb-creator">{formatCreatorName(file?.student)}</div>
 									<div className="assets-thumb-type">File Type: .{getFileExtension(file?.filename ?? file?.name)}</div>
-									<div className="assets-thumb-tags">Tags: {getFileFieldText(file, "tags") || "N/A"}</div>
+									<div className="assets-thumb-tags">Tags: {getFileFieldText(file, "tags").trim() || "No tags"}</div>
 								</div>
 							</div>
 						);
