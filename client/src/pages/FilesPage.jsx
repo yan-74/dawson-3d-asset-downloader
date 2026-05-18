@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import axios from "axios";
 import { normalizeText } from "../utils/normalizeText.js";
+import Logout from "./Logout.jsx";
 import "./FilesPage.css";
 import "./Modal.css";
 
@@ -48,7 +49,7 @@ function sortFiles(files, sortKey, sortDir) {
 	});
 }
 
-function FilesPage({ token }) {
+function FilesPage({ token, setTokenAndResetProjects }) {
     const { projectId } = useParams();
     const [listOfFiles, setListOfFiles] = useState([]);
     const [listOfExtraFiles, setListOfExtraFiles] = useState([]);
@@ -92,6 +93,7 @@ function FilesPage({ token }) {
 
 	return (
 			<section className="assets-page">
+				<Logout setTokenAndResetProjects={setTokenAndResetProjects} />
 				<DisplayAllFiles
 					key={projectId}
 					token={token}
