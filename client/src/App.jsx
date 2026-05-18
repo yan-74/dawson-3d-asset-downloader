@@ -102,7 +102,7 @@ function App() {
         />
         <Route
           path="/projects/:projectId"
-          element={<FilesPage token={token} />}
+          element={<FilesPage token={token} setTokenAndResetProjects={setTokenAndResetProjects} />}
         />
       </Routes>
     </BrowserRouter>
