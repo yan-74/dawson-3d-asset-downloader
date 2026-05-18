@@ -2,7 +2,7 @@
   "name": "3d-animation-pipeline-project",
   "version": "1.0.0",
   "description": "\"A tool for the 3D Animation department to filter and download files and student projects from Shotgrid in an organised manner.\"",
-  "main": "app.js",
+  "main": "main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "server": "node --watch server/bin/www",
@@ -12,7 +12,8 @@
     "start": "npm run build && node server/bin/www",
     "setup-dev": "cd client && npm install && cd ../server && npm install",
     "setup": "npm run setup-dev",
-    "setup-prod": "cd client && npm install --omit-dev && cd ../server && npm install --omit-dev"
+    "setup-prod": "cd client && npm install --omit-dev && cd ../server && npm install --omit-dev",
+    "electron:start": "electron ."
   },
   "repository": {
     "type": "git",
@@ -25,6 +26,7 @@
   },
   "homepage": "https://github.com/yan-74/3D-Animation-Pipeline-Project#readme",
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "electron": "^42.1.0"
   }
 }
