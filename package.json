@@ -27,7 +27,8 @@
   "homepage": "https://github.com/yan-74/3D-Animation-Pipeline-Project#readme",
   "devDependencies": {
     "concurrently": "^9.2.1",
-    "electron": "^42.1.0"
+    "electron": "^42.1.0",
+    "electron-builder": "^26.8.1"
   },
   "dependencies": {
     "dotenv": "^17.4.2"
