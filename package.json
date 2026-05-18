@@ -13,7 +13,8 @@
     "setup-dev": "cd client && npm install && cd ../server && npm install",
     "setup": "npm run setup-dev",
     "setup-prod": "cd client && npm install --omit-dev && cd ../server && npm install --omit-dev",
-    "electron:start": "electron ."
+    "electron:start": "electron .",
+    "electron:build": "npm run build && electron-builder"
   },
   "repository": {
     "type": "git",
@@ -32,5 +33,36 @@
   },
   "dependencies": {
     "dotenv": "^17.4.2"
+  },
+  "build": {
+    "appId": "com.dawson-3d-animation.downloader",
+    "files": [
+      "main.js",
+      "server/**/*",
+      "client/dist/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+          "nsis",
+          "portable"
+      ]
+    },
+    "linux": {
+      "target": [
+          "deb",
+          "rpm",
+          "snap",
+          "AppImage",
+          "portable"
+      ]
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }
