@@ -411,6 +411,7 @@ function DisplayAllProjects({ listOfProjects, token }) {
 					/>
 					<span>Select All</span>
 				</label>
+				<div className="projects-selected-count">{selectedProjectCount} selected</div>
 				<div className="projects-view-toggle" aria-label="View mode">
 					<button
 						type="button"

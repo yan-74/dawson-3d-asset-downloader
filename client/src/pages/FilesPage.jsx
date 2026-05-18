@@ -438,6 +438,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 					/>
 					<span>Select All</span>
 				</label>
+				<div className="assets-selected-count">{selectedFilesCount} selected</div>
 				<div className="assets-view-toggle" aria-label="View mode">
 					<button
 						type="button"
