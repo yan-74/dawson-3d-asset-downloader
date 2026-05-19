@@ -40,7 +40,8 @@
       "main.js",
       "server/**/*",
       "client/dist/**/*",
-      "package.json"
+      "package.json",
+      ".env"
     ],
     "win": {
       "target": [
