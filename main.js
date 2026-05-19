@@ -1,4 +1,4 @@
-const {app, BrowserWindow} = require("electron");
+const {app, BrowserWindow, session} = require("electron");
 const { spawn } = require('child_process');
 const path = require('path');
 
@@ -14,7 +14,7 @@ function createWindow(){
     width: 800,
     height: 600,
     webPreferences: {
-      nodeIntegration: true,
+      nodeIntegration: false,
       contextIsolation: true,
     }
   })
@@ -29,11 +29,11 @@ function createWindow(){
   })
 }
 
-  //BEWARE: AI GENERATED CODE BELOW!
-  app.on('ready', () => {
+//BEWARE: AI GENERATED CODE BELOW!
+app.on('ready', () => {
   // get the path of the server
   const serverPath = path.join(__dirname, 'server', 'bin', 'www');
-  
+
   // create subprocess to handle running express server
   serverProcess = spawn('node', [serverPath], {
     env: { ...process.env } // Pass the environment variables
@@ -52,11 +52,11 @@ function createWindow(){
   setTimeout(createWindow, 2000); 
 })
 
-  app.on('window-all-closed', function (){
-    if (process.platform !== 'darwin'){
-      app.quit()
-    } 
-  })
+app.on('window-all-closed', function (){
+  if (process.platform !== 'darwin'){
+    app.quit()
+  } 
+})
 
 app.on('will-quit', () => {
   // Ensure the server process is killed when the app quits
@@ -66,8 +66,8 @@ app.on('will-quit', () => {
   }
 });
 
-  app.on('activate', function (){
-    if (mainWindow === null){ 
-      createWindow()
-    }
-  })
+app.on('activate', function (){
+  if (mainWindow === null){ 
+    createWindow()
+  }
+})
