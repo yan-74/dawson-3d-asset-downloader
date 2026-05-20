@@ -1,19 +1,40 @@
 import {app, BrowserWindow, session} from 'electron';
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import fs from 'fs';
 import path from 'path';
 import dotenv from 'dotenv';
 
-import { startServer, stopServer } from './server/bin/www';
+// Load .env from the same directory as the executable.
+// Note: electron-builder "portable" runs from a temp extraction dir, but
+// provides PORTABLE_EXECUTABLE_DIR pointing at the launcher location.
+const candidateEnvDirs = app.isPackaged
+  ? [
+      process.env.PORTABLE_EXECUTABLE_DIR,
+      process.argv?.[0] ? path.dirname(process.argv[0]) : undefined,
+      path.dirname(process.execPath),
+      process.cwd(),
+    ]
+  : [process.cwd(), process.argv?.[0] ? path.dirname(process.argv[0]) : undefined];
+
+const candidateEnvPaths = candidateEnvDirs
+  .filter(Boolean)
+  .map((dir) => path.join(dir, '.env'));
+
+const envPath = candidateEnvPaths.find((p) => fs.existsSync(p));
+if (envPath) {
+  dotenv.config({ path: envPath });
+} else {
+  console.warn('No .env file found. Checked:', candidateEnvPaths);
+}
 
 //create __dirname for ES modules
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-//load dotenv
-dotenv.config({ path: path.join(__dirname, 'server', '.env') });
+
 
 const PORT = process.env.PORT || 3000;
 let mainWindow;
+let stopServer;
 
 
 function createWindow(){
@@ -57,7 +78,9 @@ app.on('ready', async () => {
   setTimeout(createWindow, 2000);*/
   
   try{
-    await startServer(PORT);
+    const server = await import('./server/bin/www');
+    stopServer = server.stopServer;
+    await server.startServer(PORT);
     createWindow();
   } catch (err){
     console.error('Failed to start server:', err);
@@ -78,7 +101,9 @@ app.on('will-quit', async (event) => {
     serverProcess = null;
   }*/
   event.preventDefault(); // hold quit until cleanup isdone
-  await stopServer();
+  if (typeof stopServer === 'function') {
+    await stopServer();
+  }
   app.exit(0);
 });
 

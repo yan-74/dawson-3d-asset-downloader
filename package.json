@@ -40,8 +40,7 @@
       "main.mjs",
       "server/**/*",
       "client/dist/**/*",
-      "package.json",
-      ".env"
+      "package.json"
     ],
     "asarUnpack": [
       "server/**/*",

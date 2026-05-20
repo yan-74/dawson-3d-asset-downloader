@@ -87,6 +87,15 @@ To just test if the electron app is working, run the following command
 npm run electron:start
 ```
 
+Once you packaged the app, please place a file called `.env` in the same directory as the executable (ie where the app was installed or where you are launching the portable version of the app from)
+
+The `.env` should contain the following content:
+
+```
+SG_URL=https://dawsonsite.shotgunstudio.com/api/v1
+HMAC_SECRET="0P8ZbS!*Zd0ioM5%"
+PORT=3000
+```
 ## All `npm` commands inside root
 
 Install all node dependencies in both frontend and backend
