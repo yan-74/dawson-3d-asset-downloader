@@ -2,7 +2,7 @@
   "name": "3d-animation-pipeline-project",
   "version": "1.0.0",
   "description": "\"A tool for the 3D Animation department to filter and download files and student projects from Shotgrid in an organised manner.\"",
-  "main": "main.js",
+  "main": "main.mjs",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "server": "node --watch server/bin/www",
@@ -37,11 +37,15 @@
   "build": {
     "appId": "com.dawson-3d-animation.downloader",
     "files": [
-      "main.js",
+      "main.mjs",
       "server/**/*",
       "client/dist/**/*",
       "package.json",
       ".env"
+    ],
+    "asarUnpack": [
+      "server/**/*",
+      "node_modules/**/*"
     ],
     "win": {
       "target": [
