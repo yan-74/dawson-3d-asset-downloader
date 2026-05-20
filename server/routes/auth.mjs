@@ -4,8 +4,8 @@ import crypto from "crypto"
 import cookieParser from "cookie-parser"
 
 const router = express.Router()
-// PLEASE SET THE SECRET IN THE ENV FILE
-const HMAC_SECRET = process.env.HMAC_SECRET
+// get it from the .env file, otherwise cryptographically generate a HMAC_SECRET
+const HMAC_SECRET = process.env.HMAC_SECRET || tokenGenerate()
 
 // TODO: Switch to using mongodb or redis on some kind of local database 
 const tempTokenObj = {}
@@ -98,15 +98,12 @@ router.get('/logout', async (req, res)=>{
 })
 
 /**
- * Used to extract user id from jwt
- * Inspired by https://stackoverflow.com/questions/38552003/how-to-decode-jwt-token-without-using-a-library
- * Temporarily commented out
- * @param {*} token 
+ * Used to generate random cryptographically secure hmac secret
+ * Based on https://stackoverflow.com/questions/8855687/secure-random-token-in-node-js
+ * @param {*} length 
  */
-// function decodeAutodeskToken(token){
-//   const parts = token.split('.')[1];
-//   const buffer = Buffer.from(parts, 'base64')
-//   return JSON.parse(buffer)
-// }
+function tokenGenerate(length=64) {
+    return Buffer.from(crypto.randomBytes(length)).toString('hex');
+}
 
 export default router;

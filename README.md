@@ -27,7 +27,7 @@ A tool for the 3D Animation department to filter and download files and student 
 ## Running the project
 
 ### ENV Setup
-- Some enviroment variables are required
+- **Before doing anything**, some enviroment variables are required
 - Copy the file `.env.example` from `/server` to the root of the project
 - Configure the environment variables inside the file
 #### Environment Variables
@@ -67,6 +67,24 @@ npm run dev
 - To start the project for production, run the following command to build the frontend and start the server
 ```sh
 npm run start
+```
+
+## Packaging using Electron
+The project has integration with Electron, allowing it to packaged as an installer
+
+To package the app, first install dependencies in root of the directory with `npm install`, next build the React frontend with this command
+```sh
+npm run build
+```
+
+Once that is done, run the following command
+```sh
+npm run electron:build
+```
+
+To just test if the electron app is working, run the following command
+```sh
+npm run electron:start
 ```
 
 ## All `npm` commands inside root
@@ -109,6 +127,16 @@ Start both the frontend and backend for development, requires `npm install` to b
 ```sh
 npm run dev
 ``` 
+
+Build Electron application (note: must have run `npm install` in root and `npm run build` first)
+```sh
+npm run electron:build
+```
+
+Run project as an Electron app (note: must have run `npm install` in root first)
+```sh
+npm run electron:start
+```
 
 ## Style and Linting
 - The project uses ESLint to enforce proper syntax and style

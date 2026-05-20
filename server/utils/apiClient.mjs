@@ -3,12 +3,12 @@ import axios from 'axios';
 
 dotenv.config();
 
-// const token = ""; // You would need to implement a function to get the token using SG_USERNAME and SG_PASSWORD
+const url = process.env.SG_URL || "https://dawsonsite.shotgunstudio.com/api/v1"
 
 export const sgRequest = async (token, endpoint, data) => {
     //get token somehow
     const response = await axios.post(
-        `${process.env.SG_URL}${endpoint}`,
+        `${url}${endpoint}`,
         data,
         {
             headers:{

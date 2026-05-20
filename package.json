@@ -2,7 +2,7 @@
   "name": "3d-animation-pipeline-project",
   "version": "1.0.0",
   "description": "\"A tool for the 3D Animation department to filter and download files and student projects from Shotgrid in an organised manner.\"",
-  "main": "app.js",
+  "main": "main.mjs",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "server": "node --watch server/bin/www",
@@ -12,7 +12,9 @@
     "start": "npm run build && node server/bin/www",
     "setup-dev": "cd client && npm install && cd ../server && npm install",
     "setup": "npm run setup-dev",
-    "setup-prod": "cd client && npm install --omit-dev && cd ../server && npm install --omit-dev"
+    "setup-prod": "cd client && npm install --omit-dev && cd ../server && npm install --omit-dev",
+    "electron:start": "electron .",
+    "electron:build": "npm run build && electron-builder"
   },
   "repository": {
     "type": "git",
@@ -25,6 +27,47 @@
   },
   "homepage": "https://github.com/yan-74/3D-Animation-Pipeline-Project#readme",
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "electron": "^42.1.0",
+    "electron-builder": "^26.8.1"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2"
+  },
+  "build": {
+    "appId": "com.dawson-3d-animation.downloader",
+    "files": [
+      "main.mjs",
+      "server/**/*",
+      "client/dist/**/*",
+      "package.json",
+      ".env"
+    ],
+    "asarUnpack": [
+      "server/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+          "nsis",
+          "portable"
+      ]
+    },
+    "linux": {
+      "target": [
+          "deb",
+          "rpm",
+          "snap",
+          "AppImage",
+          "portable"
+      ]
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }
