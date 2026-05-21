@@ -1,8 +1,57 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { normalizeText } from "../utils/normalizeText.js";
 import "./ProjectsPage.css";
 import "./Modal.css";
+import Logout from "./Logout.jsx";
+
+function buildDownloadHref(file) {
+	const url = file?.url;
+	if (!url) return null;
+
+	const filename = file?.filename ?? file?.name ?? "download";
+	const params = new URLSearchParams({ url, filename });
+	return `/api/v1/attachments/download?${params.toString()}`;
+}
+
+function sanitizeZipLabel(input) {
+	const raw = String(input ?? "").trim();
+	if (!raw) return "download";
+	// remove characters that are problematic on Windows/macOS/Linux filesystems
+	const cleaned = raw
+		.replace(/[\\/:*?"<>|]/g, "-")
+		.replace(/\s+/g, " ")
+		.trim();
+	return cleaned || "download";
+}
+
+function getProjectFieldText(project, field) {
+	switch (field) {
+		case "name":
+			return project?.attributes?.name ?? "";
+		case "creator":
+			return project?.relationships?.created_by?.data?.name ?? "";
+		case "tags": {
+			const tags = Array.isArray(project?.relationships?.tags?.data)
+				? project.relationships.tags.data
+				: [];
+			return tags
+				.map((tag) => tag?.name)
+				.filter(Boolean)
+				.join(", ");
+		}
+		case "createdAt":
+			return project?.attributes?.created_at ?? "";
+		default:
+			return "";
+	}
+}
+
+function getProjectCreatedAtTime(project) {
+	const time = new Date(project?.attributes?.created_at ?? 0).getTime();
+	return Number.isNaN(time) ? 0 : time;
+}
 
 function sortProjects(projects, sortKey, sortDir) {
 	if (!sortKey) return projects;
@@ -12,20 +61,26 @@ function sortProjects(projects, sortKey, sortDir) {
 	return [...projects].sort((a, b) => {
 		//sort alphabetically by name
 		if (sortKey === "name") {
-			const av = a?.attributes?.name ?? "";
-			const bv = b?.attributes?.name ?? "";
+			const av = getProjectFieldText(a, "name");
+			const bv = getProjectFieldText(b, "name");
 			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
 		}
 		//sort alphabetically by creator
 		if (sortKey === "creator") {
-			const av = a?.relationships?.created_by?.data?.name ?? "";
-			const bv = b?.relationships?.created_by?.data?.name ?? "";
+			const av = getProjectFieldText(a, "creator");
+			const bv = getProjectFieldText(b, "creator");
+			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
+		}
+
+		if (sortKey === "tags") {
+			const av = getProjectFieldText(a, "tags");
+			const bv = getProjectFieldText(b, "tags");
 			return av.localeCompare(bv, undefined, { sensitivity: "base" }) * dir;
 		}
 
 		//sort by created date
-		const at = new Date(a?.attributes?.created_at ?? 0).getTime();
-		const bt = new Date(b?.attributes?.created_at ?? 0).getTime();
+		const at = getProjectCreatedAtTime(a);
+		const bt = getProjectCreatedAtTime(b);
 		return (at - bt) * dir;
 	});
 }
@@ -41,23 +96,12 @@ function formatIsoDate(isoString) {
 	}).format(date);
 }
 
-function formatTags(tagsData) {
-	const tags = Array.isArray(tagsData) ? tagsData : [];
-	const tagList = tags
-		.map((tag) => tag?.name)
-		.filter(Boolean)
-		.join(", ");
-	return tagList || "Tags: N/A";
-}
-
 function formatCreatorName(createdByData) {
 	const creatorName = createdByData?.name?.trim();
 	return creatorName || "Unknown creator";
 }
 
-function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
-	const [errorMessage, setError] = useState();
-
+function ProjectsPage({ token, setTokenAndResetProjects, listOfProjects, setListOfProjects }) {
 	useEffect(() => {
 		if (!token) return;
 		let ignore = false;
@@ -81,11 +125,14 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 		};
 	}, [token, setListOfProjects]);
 
+
+	if (!token) {
+			return <Navigate to="/login" replace />;
+	}
+
 	return (
-		<section>
-			<h1>Authenticate to autodesk</h1>
-			{errorMessage && <p>Error: {errorMessage}</p>}
-			<AuthenticateAutodesk setToken={setToken} setError={setError} />
+		<section className="projects-page">
+			<Logout setTokenAndResetProjects={setTokenAndResetProjects}></Logout>
 			{listOfProjects.length > 0 && (
 				<DisplayAllProjects listOfProjects={listOfProjects} token={token} />
 			)}
@@ -93,108 +140,128 @@ function ProjectsPage({ token, setToken, listOfProjects, setListOfProjects }) {
 	);
 }
 
-function AuthenticateAutodesk({ setToken, setError }) {
-	const authenticate = async (formData) => {
-		axios
-			.post(
-				"/api/v1/auth/me",
-				{
-					username: formData.get("username"),
-					password: formData.get("password"),
-				},
-				{
-					headers: {
-						"Content-Type":"application/json",
-					},
-				},
-			)
-			.then(function (response) {
-				setError(undefined);
-				setToken(response.data.token);
-				console.log(response);
-			})
-			.catch(function (error) {
-				setToken(undefined);
-				if (error.response) {
-					setError(`${JSON.stringify(error.response.data)}`);
+function DownloadOptionsModal({ projects, token, onClose }) {
+	const [downloadMode, setDownloadMode] = useState("zip"); // 'zip' | 'sequential'
+	const [isDownloading, setIsDownloading] = useState(false);
+	const [error, setError] = useState(null);
+
+	const total = Array.isArray(projects) ? projects.length : 0;
+
+	const handleDownload = async () => {
+		if (!total || isDownloading) return;
+		setIsDownloading(true);
+		setError(null);
+
+		try {
+			const usedNames = new Set();
+			for (const project of projects) {
+				const base = sanitizeZipLabel(project?.attributes?.name ?? `project_${project?.id}`);
+				const uniqueLabel = usedNames.has(base) ? `${base}_${project.id}` : base;
+				usedNames.add(uniqueLabel);
+
+				if (downloadMode === "zip") {
+					const response = await fetch(`/api/v1/projects/${project.id}/download`, {
+						method: "POST",
+						headers: {
+							Authorization: token,
+							"Content-Type": "application/json",
+						},
+						body: JSON.stringify({ projectName: uniqueLabel }),
+					});
+
+					if (!response.ok) {
+						throw new Error(`Download failed: ${response.statusText}`);
+					}
+
+					const blob = await response.blob();
+					const a = document.createElement("a");
+					a.href = URL.createObjectURL(blob);
+					a.download = `${uniqueLabel}.zip`;
+					a.click();
+					URL.revokeObjectURL(a.href);
+					a.remove();
 				} else {
-					setError(`${error.code}:${error.message}`);
+					// Sequential download of individual files (not zipped)
+					const headers = { Authorization: token };
+					const [versionsResponse, extraFilesResponse] = await Promise.all([
+						axios.post(`/api/v1/versions/${project.id}`, null, { headers }),
+						axios.post(`/api/v1/attachments/${project.id}/crossreference`, null, { headers }),
+					]);
+
+					const versions = versionsResponse?.data?.data ?? [];
+					const missingFiles = extraFilesResponse?.data?.missingFiles ?? [];
+					const files = [];
+
+					for (const file of versions) {
+						if (!file?.url) continue;
+						files.push({ url: file.url, filename: file.filename ?? file.name ?? "download" });
+					}
+					for (const file of missingFiles) {
+						if (!file?.url) continue;
+						files.push({ url: file.url, filename: file.filename ?? file.name ?? "download" });
+					}
+
+					for (const file of files) {
+						const href = buildDownloadHref(file);
+						if (!href) continue;
+						const a = document.createElement("a");
+						a.href = href;
+						a.download = file.filename ?? "download";
+						a.click();
+						await new Promise((resolve) => setTimeout(resolve, 200));
+					}
 				}
-			});
+
+				await new Promise((resolve) => setTimeout(resolve, 250));
+			}
+
+			onClose();
+		} catch (err) {
+			console.error(err);
+			setError("Download failed");
+		} finally {
+			setIsDownloading(false);
+		}
 	};
 
 	return (
-		<section>
-			<form action={authenticate} method="POST">
-				<label htmlFor="username">Input username:</label>
-				<input name="username" id="username" />
-				<label htmlFor="password">Input password:</label>
-				<input name="password" id="password" type="password" />
-				<button type="submit">submit</button>
-			</form>
-		</section>
-	);
-}
+		<div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Download Options">
+			<div className="modal download-options-modal">
+				<h2 className="download-options-title">Download Options</h2>
+				<div className="download-options-body">
+					<p className="download-options-subtitle">Choose a download method:</p>
+					<div className="download-options-radio-row">
+						<label className="download-options-radio">
+							<input
+								type="radio"
+								name="downloadMode"
+								value="zip"
+								checked={downloadMode === "zip"}
+								onChange={() => setDownloadMode("zip")}
+								disabled={isDownloading}
+							/>
+							<span>Structured .ZIP download</span>
+						</label>
+						<label className="download-options-radio">
+							<input
+								type="radio"
+								name="downloadMode"
+								value="sequential"
+								checked={downloadMode === "sequential"}
+								onChange={() => setDownloadMode("sequential")}
+								disabled={isDownloading}
+							/>
+							<span>Sequential file downloads</span>
+						</label>
+					</div>
+					{error && <p className="modal-error">{error}</p>}
+				</div>
 
-function DownloadProject({ project, token, onClose }){
-	const [isDownloading, setIsDownloading] = useState(false);
-	const [error, setError] = useState(null);
-	
-	const projectName = project?.attributes?.name ?? `project_${project?.id}`;
-
-	//download code referenced from: https://stackoverflow.com/questions/50694881/how-to-download-file-in-react-js
-	const handleDownload = async () => {
-		setIsDownloading(true);
-		setError(null);
-		try{
-			const response = await fetch(`/api/v1/projects/${project.id}/download`, {
-				method: "POST",
-				headers: {
-					Authorization: token,
-					"Content-Type": "application/json"
-				},
-				//send project name in body to be used as zip filename on backend
-				body: JSON.stringify({ projectName })
-			});
-
-			if(!response.ok) throw new Error(`Download failed: ${response.statusText}`);
-
-			//create blob from response
-			const blob = await response.blob();
-			const a = document.createElement("a");
-			//create temporary object URL from blob that a tag points to
-			a.href = URL.createObjectURL(blob);
-			a.download = `${projectName}.zip`;
-			//simulate click to trigger download
-			a.click();
-			URL.revokeObjectURL(a.href);
-			a.remove();
-			onClose();
-
-		} catch (error){
-			setError("Download failed");
-			console.error("Download failed", error);
-		} finally{
-			setIsDownloading(false);
-		}
-	}
-	return (
-		<div className="modal-overlay">
-			<div className="modal">
-				<h2>Download Project</h2>
-				<p>
-					Downloads all assets for <strong>{projectName}</strong> as a ZIP file,
-					organized by student, tag, and file type.
-				</p>
-				<p className="modal-folder-preview">
-					📁 {projectName} / Student / Tag / FileType / filename
-				</p>
-				{error && <p className="modal-error">{error}</p>}
-				<div className="modal-actions">
+				<div className="modal-actions download-options-actions">
 					<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
 						Cancel
 					</button>
-					<button onClick={handleDownload} disabled={isDownloading}>
+					<button onClick={handleDownload} disabled={isDownloading || total === 0}>
 						{isDownloading ? "Downloading..." : "Download Project"}
 					</button>
 				</div>
@@ -203,94 +270,15 @@ function DownloadProject({ project, token, onClose }){
 	);
 }
 
-function DownloadSelectedProjects({ projects, token, onClose }){
-	const [isDownloading, setIsDownloading] = useState(false);
-	const [error, setError] = useState(null);
-	const [currentIndex, setCurrentIndex] = useState(0);
-
-	const total = Array.isArray(projects) ? projects.length : 0;
-
-	const handleDownload = async () => {
-		if (!total || isDownloading) return;
-		setIsDownloading(true);
-		setError(null);
-		setCurrentIndex(0);
-
-		try {
-			for (let i = 0; i < total; i++) {
-				const project = projects[i];
-				const projectName = project?.attributes?.name ?? `project_${project?.id}`;
-
-				const response = await fetch(`/api/v1/projects/${project.id}/download`, {
-					method: "POST",
-					headers: {
-						Authorization: token,
-						"Content-Type": "application/json",
-					},
-					//send project name in body to be used as zip filename on backend
-					body: JSON.stringify({ projectName }),
-				});
-
-				if (!response.ok) throw new Error(`Download failed: ${response.statusText}`);
-
-				const blob = await response.blob();
-				const a = document.createElement("a");
-				//create temporary object URL from blob that a tag points to
-				a.href = URL.createObjectURL(blob);
-				a.download = `${projectName}.zip`;
-				//simulate click to trigger download
-				a.click();
-				URL.revokeObjectURL(a.href);
-				a.remove();
-
-				setCurrentIndex(i + 1);
-				// small pause so browser has time to start download
-				// keeps downloads from clobbering one another in some browsers
-				// 250ms was chosen as a pragmatic default
-				// adjust if you need faster throughput
-				await new Promise((resolve) => setTimeout(resolve, 250));
-			}
-			onClose();
-		} catch (err) {
-			setError("Batch download failed");
-			console.error("Batch download failed", err);
-		} finally {
-			setIsDownloading(false);
-		}
-	};
-
-	return (
-		<div className="modal-overlay">
-			<div className="modal">
-				<h2>Download Selected Projects</h2>
-				<p>Downloads {total} selected project(s) as individual ZIP files.</p>
-				<p className="modal-folder-preview">{currentIndex > 0 ? `Downloading ${currentIndex} of ${total}` : "Ready"}</p>
-				{error && <p className="modal-error">{error}</p>}
-				<div className="modal-actions">
-					<button className="modal-cancel" onClick={onClose} disabled={isDownloading}>
-						Cancel
-					</button>
-					<button onClick={handleDownload} disabled={isDownloading || total === 0}>
-						{isDownloading ? "Downloading..." : "Download Selected"}
-					</button>
-				</div>
-			</div>
-		</div>
-	);
-}
-
 function DisplayAllProjects({ listOfProjects, token }) {
-	const [downloadProject, setDownloadProject] = useState(null);
 	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
-	const [downloadSelectedOpen, setDownloadSelectedOpen] = useState(false);
+	const [searchText, setSearchText] = useState("");
+	const [searchFields, setSearchFields] = useState(() => new Set(["name", "creator", "createdAt", "tags"]));
 	const [sortKey, setSortKey] = useState(null); // 'name' | 'creator' | 'createdAt'
 	const [sortDir, setSortDir] = useState("asc"); // 'asc' | 'desc'
 
 	const [view, setView] = useState("list");
-
-	const selectedProjects = listOfProjects.filter((project) =>
-		selectedProjectKeys.has(String(project.id)),
-	);
+	const [downloadOptionsOpen, setDownloadOptionsOpen] = useState(false);
 
 	const toggleSort = (key) => {
 		//if same column is clicked, flip sort direction
@@ -308,114 +296,235 @@ function DisplayAllProjects({ listOfProjects, token }) {
 		return sortDir === "asc" ? "▲" : "▼";
 	};
 
+	//only changes if the searchField or searchText changes
+	const filteredProjects = useMemo(() => {
+		const term = normalizeText(searchText).trim();
+		if (!term) return listOfProjects;
+
+		const fieldsToSearch = searchFields.size
+			? Array.from(searchFields)
+			: ["name", "creator", "createdAt", "tags"];
+	
+		//run filter for each project, if callback returns true, keep project in filteredProjects, return array
+		return listOfProjects.filter((project) => {
+			return fieldsToSearch.some((field) =>
+				normalizeText(getProjectFieldText(project, field)).includes(term),
+			);
+		});
+	}, [listOfProjects, searchFields, searchText]);
+
+	const selectedProjects = filteredProjects.filter((project) =>
+		selectedProjectKeys.has(String(project.id)),
+	);
+
 	//re-computed when DisplayAllProjects re-renders
-	const sortedProjects = sortProjects(listOfProjects, sortKey, sortDir);
+	const projectsToRender = sortProjects(filteredProjects, sortKey, sortDir);
+
+	const selectedProjectCount = selectedProjects.length;
+	const canDownload = selectedProjectCount > 0;
+
+	const handleSelectAllToggle = (checked) => {
+		setSelectedProjectKeys((prev) => {
+			const next = new Set(prev);
+			const idsOnScreen = projectsToRender.map((p) => String(p.id));
+			if (checked) {
+				for (const id of idsOnScreen) next.add(id);
+			} else {
+				for (const id of idsOnScreen) next.delete(id);
+			}
+			return next;
+		});
+	};
+
+	const allOnScreenSelected =
+		projectsToRender.length > 0 &&
+		projectsToRender.every((p) => selectedProjectKeys.has(String(p.id)));
 
 	return (
 		<>
-			<div>
-				<button
-					onClick={() => setDownloadSelectedOpen(true)}
-					disabled={selectedProjects.length === 0}
-				>
-					Download Selected Projects
-				</button>
-				<button
-					onClick={() => setView("list")}
-					title="List view"
-				>☰</button>
-				<button
-					onClick={() => setView("thumbnail")}
-					title="Thumbnail view"
-				>⊞</button>
+			<div className="projects-header">
+				<h1 className="projects-title">LISTED PROJECTS</h1>
+				<div className="projects-header-actions">
+					<button
+						type="button"
+						className="projects-primary-btn"
+						disabled={!canDownload}
+						onClick={() => setDownloadOptionsOpen(true)}
+					>
+						Download Project
+					</button>
+				</div>
+			</div>
+
+			<div className="projects-controls">
+				<div className="projects-search">
+					<label className="projects-search-label" htmlFor="project-search">
+						Filter Search
+					</label>
+					<div className="projects-search-inputwrap">
+						<input
+							id="project-search"
+							type="search"
+							value={searchText}
+							onChange={(e) => setSearchText(e.target.value)}
+							placeholder=""
+							aria-label="Filter search"
+						/>
+						<span className="projects-search-icon" aria-hidden="true">⌕</span>
+					</div>
+				</div>
+
+				<div className="projects-field-filters" aria-label="Filter fields">
+					{[
+						{ key: "name", label: "Project Name" },
+						{ key: "creator", label: "Project Creator" },
+						{ key: "createdAt", label: "Date Created" },
+						{ key: "tags", label: "Tags" },
+					].map(({ key, label }) => (
+						<label key={key} className="projects-field-filter">
+							<input
+								type="checkbox"
+								checked={searchFields.has(key)}
+								onChange={(e) => {
+									setSearchFields((prev) => {
+										const next = new Set(prev);
+										if (e.target.checked) next.add(key);
+										else next.delete(key);
+										return next;
+									});
+								}}
+								aria-label={`Filter by ${label}`}
+							/>
+							<span>{label}</span>
+						</label>
+					))}
+				</div>
+			</div>
+
+			<div className="projects-table-toolbar">
+				<label className="projects-selectall">
+					<input
+						type="checkbox"
+						checked={allOnScreenSelected}
+						onChange={(e) => handleSelectAllToggle(e.target.checked)}
+						aria-label="Select all projects"
+					/>
+					<span>Select All</span>
+				</label>
+				<div className="projects-selected-count">{selectedProjectCount} selected</div>
+				<div className="projects-view-toggle" aria-label="View mode">
+					<button
+						type="button"
+						className={view === "list" ? "projects-view-btn active" : "projects-view-btn"}
+						onClick={() => setView("list")}
+						title="Project List View"
+					>
+						☰
+					</button>
+					<button
+						type="button"
+						className={view === "thumbnail" ? "projects-view-btn active" : "projects-view-btn"}
+						onClick={() => setView("thumbnail")}
+						title="Project Thumbnail View"
+					>
+						⊞
+					</button>
+				</div>
 			</div>
 
 			{view === "list" && (
-				<table>
-					<caption>All Projects</caption>
-					<thead>
-						<tr>
-							<th scope="col">Select</th>
-							<th scope="col">Project ID</th>
-							<th scope="col">
-								<button
-									type="button"
-									className={sortKey === "name" ? "sort-btn sort-btn--active" : "sort-btn"}
-									onClick={() => toggleSort("name")}
-								>
-									Project Name <span className="sort-icon" aria-hidden="true">{sortArrow("name")}</span>
-								</button>
-							</th>
-							<th scope="col">
-								<button
-									type="button"
-									className={sortKey === "creator" ? "sort-btn sort-btn--active" : "sort-btn"}
-									onClick={() => toggleSort("creator")}
-								>
-									Created By <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
-								</button>
-							</th>
-							<th scope="col">
-								<button
-									type="button"
-									className={sortKey === "createdAt" ? "sort-btn sort-btn--active" : "sort-btn"}
-									onClick={() => toggleSort("createdAt")}
-								>
-									Date Created <span className="sort-icon" aria-hidden="true">{sortArrow("createdAt")}</span>
-								</button>
-							</th>
-							<th scope="col">Tags</th>
-							<th scope="col">Download</th>
-						</tr>
-					</thead>
-					<tbody>
-						{sortedProjects.map((project) => (
-							<tr key={project.id}>
-								<td>
-									<input
-										type="checkbox"
-										checked={selectedProjectKeys.has(String(project.id))}
-										onChange={(e) => {
-											setSelectedProjectKeys((prev) => {
-												const next = new Set(prev);
-												const rowKey = String(project.id);
-												if (e.target.checked) next.add(rowKey);
-												else next.delete(rowKey);
-												return next;
-											});
+				<div className="projects-table-wrap">
+					<table className="projects-table">
+						<thead>
+							<tr>
+								<th scope="col" className="projects-col-select"></th>
+								<th scope="col" className="projects-col-name">
+									<button
+										type="button"
+										className={sortKey === "name" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("name")}
+									>
+										Project Name <span className="sort-icon" aria-hidden="true">{sortArrow("name")}</span>
+									</button>
+								</th>
+								<th scope="col" className="projects-col-creator">
+									<button
+										type="button"
+										className={sortKey === "creator" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("creator")}
+									>
+										Project Creator <span className="sort-icon" aria-hidden="true">{sortArrow("creator")}</span>
+									</button>
+								</th>
+								<th scope="col" className="projects-col-date">
+									<button
+										type="button"
+										className={sortKey === "createdAt" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("createdAt")}
+									>
+										Date Created <span className="sort-icon" aria-hidden="true">{sortArrow("createdAt")}</span>
+									</button>
+								</th>
+								<th scope="col" className="projects-col-tags">
+									<button
+										type="button"
+										className={sortKey === "tags" ? "sort-btn sort-btn--active" : "sort-btn"}
+										onClick={() => toggleSort("tags")}
+									>
+										Tags <span className="sort-icon" aria-hidden="true">{sortArrow("tags")}</span>
+									</button>
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							{projectsToRender.map((project) => (
+								<tr key={project.id} className={selectedProjectKeys.has(String(project.id)) ? "is-selected" : ""}>
+									<td className="projects-col-select">
+										<input
+											type="checkbox"
+											checked={selectedProjectKeys.has(String(project.id))}
+											onChange={(e) => {
+												setSelectedProjectKeys((prev) => {
+													const next = new Set(prev);
+													const rowKey = String(project.id);
+													if (e.target.checked) next.add(rowKey);
+													else next.delete(rowKey);
+													return next;
+												});
 										}}
 										aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
-									/>
-								</td>
-								<td>{project?.id}</td>
-								<td>
-									<Link to={`/projects/${project.id}`}>
-										{project?.attributes?.name}
-									</Link>
-								</td>
-								<td>{formatCreatorName(project?.relationships?.created_by?.data)}</td>
-								<td>{formatIsoDate(project?.attributes?.created_at)}</td>
-								<td>{formatTags(project?.relationships?.tags?.data)}</td>
-								<td>
-									<button onClick={() => setDownloadProject(project)}>
-										Download Project
-									</button>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
+										/>
+									</td>
+									<td className="projects-col-name">
+										<Link to={`/projects/${project.id}`}>
+											{project?.attributes?.name}
+										</Link>
+									</td>
+									<td className="projects-col-creator">
+										{formatCreatorName(project?.relationships?.created_by?.data)}
+									</td>
+									<td className="projects-col-date">{formatIsoDate(project?.attributes?.created_at)}</td>
+									<td className="projects-col-tags">{getProjectFieldText(project, "tags") || "No tags"}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
 			)}
 
 			{view === "thumbnail" && (
-				<div className="thumbnail-grid">
-					{listOfProjects.map((project) => {
-						return(
-							<div key={project.id} className="thumbnail-card">
+				<div className="thumbnail-grid projects-thumbnail-grid">
+					{projectsToRender.map((project) => {
+						const checked = selectedProjectKeys.has(String(project.id));
+						return (
+							<div
+								key={project.id}
+								className={checked ? "thumbnail-card thumbnail-card--selected" : "thumbnail-card"}
+							>
 								<input
 									className="thumbnail-checkbox"
 									type="checkbox"
-									checked={selectedProjectKeys.has(String(project.id))}
+									checked={checked}
 									onChange={(e) => {
 										setSelectedProjectKeys((prev) => {
 											const next = new Set(prev);
@@ -427,37 +536,36 @@ function DisplayAllProjects({ listOfProjects, token }) {
 									}}
 									aria-label={`Select ${project?.attributes?.name ?? `project ${project?.id}`}`}
 								/>
-								<Link to={`projects/${project.id}`}>
-									{project?.attributes?.image ? <img src={project?.attributes?.image} alt={project?.attributes?.name} className="thumbnail-img" /> : <div className="thumbnail-placeholder">No Image</div>}
+								<Link to={`/projects/${project.id}`} className="projects-thumb-link">
+									{project?.attributes?.image ? (
+										<img
+											src={project?.attributes?.image}
+											alt={project?.attributes?.name}
+											className="thumbnail-img"
+										/>
+									) : (
+										<div className="thumbnail-placeholder projects-thumb-placeholder">Project Thumbnail</div>
+									)}
 								</Link>
-								<div className="thumbnail-info">
-									<Link to={`projects/${project.id}`}>
-										<strong>{project?.attributes?.name}</strong>
-									</Link>
-									<span>{formatCreatorName(project?.relationships?.created_by?.data)}</span>
-									<span>{formatIsoDate(project?.attributes?.created_at)}</span>
-									<span>{formatTags(project?.relationships?.tags?.data)}</span>
-									<button onClick={() => setDownloadProject(project)}>
-										Download Project
-									</button>
+								<div className="thumbnail-info projects-thumb-info">
+									<div className="projects-thumb-name">{project?.attributes?.name}</div>
+									<div className="projects-thumb-creator">
+										{formatCreatorName(project?.relationships?.created_by?.data)}
+									</div>
+									<div className="projects-thumb-date">{formatIsoDate(project?.attributes?.created_at)}</div>
+									<div className="projects-thumb-tags">Tags: {getProjectFieldText(project, "tags") || "No tags"}</div>
 								</div>
 							</div>
 						);
 					})}
 				</div>
 			)}
-			{downloadProject && (
-				<DownloadProject
-					project={downloadProject}
-					token={token}
-					onClose={() => setDownloadProject(null)}
-				/>
-			)}
-			{downloadSelectedOpen && (
-				<DownloadSelectedProjects
+
+			{downloadOptionsOpen && (
+				<DownloadOptionsModal
 					projects={selectedProjects}
 					token={token}
-					onClose={() => setDownloadSelectedOpen(false)}
+					onClose={() => setDownloadOptionsOpen(false)}
 				/>
 			)}
 		</>

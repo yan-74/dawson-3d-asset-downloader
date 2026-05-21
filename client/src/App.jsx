@@ -1,16 +1,19 @@
 import { useState, useRef } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import "./fonts.css";
+import { BrowserRouter, Route, Routes, } from "react-router-dom";
 import ProjectsPage from "./pages/ProjectsPage.jsx";
 import FilesPage from "./pages/FilesPage.jsx";
 import { useEffect } from "react";
 import axios from "axios";
 import logout from "./utils/logout.js";
 import refreshToken from "./utils/refresh.js";
+import AuthenticateAutodesk from "./pages/AuthPage.jsx";
 
 function App() {
   const [token, setToken] = useState();
   const [listOfProjects, setListOfProjects] = useState([]);
   const isMountedRef = useRef(false);
+
 
   const setTokenAndResetProjects = (nextToken) => {
     setToken(nextToken);
@@ -74,10 +77,18 @@ function App() {
     //cleanup: remove interceptor to avoid duplicates
     return () => axios.interceptors.response.eject(refreshInterceptor)
   }, [setToken])
-
   return (
     <BrowserRouter>
       <Routes>
+        <Route
+          path="/login"
+          element={
+            <AuthenticateAutodesk
+              setToken={setToken}
+              token={token}
+            />
+          }
+        />
         <Route
           path="/"
           element={
@@ -86,12 +97,13 @@ function App() {
               setToken={setTokenAndResetProjects}
               listOfProjects={listOfProjects}
               setListOfProjects={setListOfProjects}
+              setTokenAndResetProjects={setTokenAndResetProjects}
             />
           }
         />
         <Route
           path="/projects/:projectId"
-          element={<FilesPage token={token} />}
+          element={<FilesPage token={token} setTokenAndResetProjects={setTokenAndResetProjects} />}
         />
       </Routes>
     </BrowserRouter>
