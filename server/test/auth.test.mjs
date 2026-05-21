@@ -1,3 +1,14 @@
+/**
+ * Auth route tests
+ *
+ * Tests the authentication endpoints mounted at `/api/v1/auth`:
+ *  - POST /me: verifies login flow sets `uid` cookie and returns an access token
+ *  - GET /refresh: verifies refresh behavior (no cookie, and valid refresh)
+ *  - GET /logout: verifies cookie clearing and success response
+ *
+ * External HTTP calls to the Shotgun API are stubbed via Sinon so tests
+ * run deterministically without network access.
+ */
 import request from 'supertest';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -7,6 +18,7 @@ import app from '../app.mjs';
 describe('Auth routes', () => {
   afterEach(() => sinon.restore());
 
+  // Successful login should return an access token and set a uid cookie
   it('POST /api/me returns token and sets uid cookie', async () => {
     sinon.stub(axios, 'post').resolves({
       data: { access_token: 'access-token', refresh_token: 'refresh-token' }
@@ -23,6 +35,7 @@ describe('Auth routes', () => {
     expect(setCookie.join(';')).to.include('uid=');
   });
 
+  // Missing credentials should return HTTP 400 with an error body
   it('POST /api/me missing credentials returns 400', async () => {
     const res = await request(app)
       .post('/api/v1/auth/me')
@@ -32,6 +45,7 @@ describe('Auth routes', () => {
     expect(res.body).to.have.property('error');
   });
 
+  // When no uid cookie is present, refresh should return { token: null }
   it('GET /api/v1/auth/refresh returns null token when no uid cookie', async () => {
     const res = await request(app)
       .get('/api/v1/auth/refresh')
@@ -40,6 +54,8 @@ describe('Auth routes', () => {
     expect(res.body).to.have.property('token', null);
   });
 
+  // Full refresh flow: login provides refresh_token stored server-side,
+  // subsequent refresh uses it to obtain a new access token
   it('refresh flow: POST /me then GET /refresh returns new token and updates temp token', async () => {
     const postStub = sinon.stub(axios, 'post');
     // first call: login
@@ -64,6 +80,7 @@ describe('Auth routes', () => {
     expect(refreshRes.body).to.have.property('token', 'new-access-token');
   });
 
+  // Logout should clear the uid cookie and return a success message
   it('GET /api/v1/auth/logout clears cookie and returns success', async () => {
     sinon.stub(axios, 'post').resolves({ data: { access_token: 'x', refresh_token: 'y' } });
 
