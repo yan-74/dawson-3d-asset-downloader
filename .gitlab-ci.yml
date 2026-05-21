@@ -20,17 +20,21 @@ stages:
 
 default:
   cache:  # Cache modules in between jobs for the same branch based on package-lock.json file
-    key: 
-      prefix: $CI_COMMIT_REF_NAME
-      files:
-        - server/package-lock.json
-        - client/package-lock.json
-        - ./package-lock.json
-    # npm stores cache data in .npm
-    paths:
-      - server/.npm/
-      - client/.npm
-      - ./.npm
+    - key: 
+        prefix: $CI_COMMIT_REF_NAME
+        files:
+          - server/package-lock.json
+          - client/package-lock.json
+        # npm stores cache data in .npm
+      paths:
+        - server/.npm/
+        - client/.npm
+    - key:
+        prefix: $CI_COMMIT_REF_NAME
+        files:
+          - ./package-lock.json
+      paths:
+        - ./.npm
   before_script:
     # Install server and client dependencies before each job
     - npm ci --cache .npm --prefer-offline
