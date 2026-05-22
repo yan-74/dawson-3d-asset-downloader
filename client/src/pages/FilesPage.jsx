@@ -195,20 +195,37 @@ function DownloadFiles({ selectedFiles, token, onClose}){
 
 	const handleSequentialDownload = async () => {
 		setIsDownloading(true);
-		//for sequential downloads use same method as zip download but trigger individual downloads for each file instead of one blob
-		for (const file of selectedFiles) {
-			const href = buildDownloadHref(file);
-			if (!href) continue;
-			const a = document.createElement("a");
-			a.href = href;
-			a.download = file.filename ?? file.name ?? "file";
-			a.click();
-			//small delay to avoid overwhelming the browser with multiple download prompts at once - adjust as needed
-			await new Promise((resolve) => setTimeout(resolve, 300));
+		setError(null);
+		try{
+			// prompt user to pick a destination folder via native OS dialog
+			const downloadDir = await window.electronAPI.selectDownloadDir();
+			if (!downloadDir) {
+				setError("No download directory selected");
+				return;
+			}
+			//map selected files into format for batch download endpoint
+			const files = selectedFiles.map(file => ({
+				url: file.url,
+				filename: file.filename ?? file.name ?? "untitled"
+			}));
+
+			// send files + destination to main process, which forwards to Express
+			// Express fetches from S3 and writes directly to disk — no browser popups
+			const result = await window.electronAPI.downloadFiles(files, downloadDir);
+			
+			const failed = result.results.filter(r => !r.success);
+			if (failed.length) {
+				setError(`Failed to download ${failed.length} file(s)`);
+			} else {
+				onClose();
+			}
+		} catch (error) {
+			setError("Sequential download failed");
+			console.error("Sequential download failed", error);
+		} finally {
+			setIsDownloading(false);
 		}
-		setIsDownloading(false);
-		onClose();
-	}
+	};
 
 	return(
 		<div className="modal-overlay">

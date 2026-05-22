@@ -29,7 +29,7 @@ ipcMain.handle('download-files', async (event, { files }) => {
   const result = await fetch(`http://localhost:${PORT}/api/v1/attachments/download/batch`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ files })
+    body: JSON.stringify({ files, downloadDir })
   });
   return result.json();
 });
