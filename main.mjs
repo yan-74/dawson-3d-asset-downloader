@@ -25,10 +25,10 @@ ipcMain.handle('select-download-dir', async () => {
 });
 
 // Forwards the batch download request to the local Express server which writes files to disk directly
-ipcMain.handle('download-files', async (event, { files }) => {
+ipcMain.handle('download-files', async (event, { files, downloadDir, token }) => {
   const result = await fetch(`http://localhost:${PORT}/api/v1/attachments/download/batch`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
     body: JSON.stringify({ files, downloadDir })
   });
   return result.json();

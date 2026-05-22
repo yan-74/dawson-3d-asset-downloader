@@ -211,7 +211,7 @@ function DownloadFiles({ selectedFiles, token, onClose}){
 
 			// send files + destination to main process, which forwards to Express
 			// Express fetches from S3 and writes directly to disk — no browser popups
-			const result = await window.electronAPI.downloadFiles(files, downloadDir);
+			const result = await window.electronAPI.downloadFiles(files, downloadDir, token);
 			
 			const failed = result.results.filter(r => !r.success);
 			if (failed.length) {

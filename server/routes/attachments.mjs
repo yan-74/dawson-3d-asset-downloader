@@ -1,6 +1,8 @@
 import express from "express";
 import axios from "axios";
 import archiver from "archiver";
+import fs from "fs";
+import path from "path";
 import { pipeline } from "node:stream/promises";
 import { sgRequest } from "../utils/apiClient.mjs";
 
@@ -123,10 +125,10 @@ router.post("/download/batch", async (req, res) => {
       results.push({ filename, success: "true" });
     } catch (error) {
       console.error(`Skipping ${filename}:`, error.message);
+      results.push({ filename, success: "false", error: error.message });
     }
   }
-  //done appending files, finalize the archive
-  await archive.finalize();
+  res.json({ results });
 });
 
 // Cross-reference attachments vs versions
