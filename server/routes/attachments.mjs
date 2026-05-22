@@ -1,6 +1,8 @@
 import express from "express";
 import axios from "axios";
 import archiver from "archiver";
+import fs from "fs";
+import path from "path";
 import { pipeline } from "node:stream/promises";
 import { sgRequest } from "../utils/apiClient.mjs";
 
@@ -92,6 +94,41 @@ router.post("/download/zip", async (req, res) => {
   }
   //done appending files, finalize the archive
   await archive.finalize();
+});
+
+// Sequential individual downloads for selected files to specified directory
+// POST /api/v1/attachments/download/batch
+// Body: { files: [{ url, filename }], downloadDir: string }
+router.post("/download/batch", async (req, res) => {
+  const { files, downloadDir } = req.body;
+
+  if (!Array.isArray(files) || !downloadDir) {
+    return res.status(400).json({ error: "No files or download directory provided" });
+  }
+
+  const results = [];
+
+  for (const { url, filename } of files) {
+    try{
+      const parsedUrl = new URL(url);
+      //skip non-aws urls for security
+      if(!parsedUrl.hostname.includes("amazonaws.com")){
+        results.push({ filename, success: "false", error: "Invalid URL" });
+        continue;
+      }; 
+      //fetch s3 file as stream
+      const upstream = await axios.get(parsedUrl.toString(), {
+        responseType: 'stream',
+      }); 
+      const destPath = path.join(downloadDir, filename);
+      await pipeline(upstream.data, fs.createWriteStream(destPath));
+      results.push({ filename, success: "true" });
+    } catch (error) {
+      console.error(`Skipping ${filename}:`, error.message);
+      results.push({ filename, success: "false", error: error.message });
+    }
+  }
+  res.json({ results });
 });
 
 // Cross-reference attachments vs versions

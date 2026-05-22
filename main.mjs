@@ -1,4 +1,4 @@
-import {app, BrowserWindow, session} from 'electron';
+import {app, BrowserWindow, session, ipcMain, dialog} from 'electron';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -15,6 +15,24 @@ dotenv.config({ path: path.join(__dirname, 'server', '.env') });
 const PORT = process.env.PORT || 3000;
 let mainWindow;
 
+// Opens a native OS folder picker dialog and returns the selected path.
+// Returns null if the user cancels without selecting a folder.
+ipcMain.handle('select-download-dir', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openDirectory']
+  });
+  return result.canceled ? null : result.filePaths[0];
+});
+
+// Forwards the batch download request to the local Express server which writes files to disk directly
+ipcMain.handle('download-files', async (event, { files, downloadDir, token }) => {
+  const result = await fetch(`http://localhost:${PORT}/api/v1/attachments/download/batch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({ files, downloadDir })
+  });
+  return result.json();
+});
 
 function createWindow(){
   mainWindow = new BrowserWindow({
@@ -23,6 +41,8 @@ function createWindow(){
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      //pass preload to renderer process for secure ipc communication
+      preload: path.join(__dirname, 'preload.cjs')
     }
   })
   
@@ -36,26 +56,6 @@ function createWindow(){
 
 //BEWARE: AI GENERATED CODE BELOW!
 app.on('ready', async () => {
-  /* get the path of the server
-  const serverPath = path.join(__dirname, 'server', 'bin', 'www');
-
-  // create subprocess to handle running express server
-  serverProcess = spawn('node', [serverPath], {
-    env: { ...process.env } // Pass the environment variables
-  });
-
-  // Log server output for debugging
-  serverProcess.stdout.on('data', (data) => {
-    console.log(`Server: ${data}`);
-  });
-  serverProcess.stderr.on('data', (data) => {
-    console.error(`Server Error: ${data}`);
-  });
-
-  // give the server a moment to start up before loading the URL
-  // TODO: find a more robust solution, maybe have some kind of listener
-  setTimeout(createWindow, 2000);*/
-  
   try{
     await startServer(PORT);
     createWindow();
@@ -72,11 +72,6 @@ app.on('window-all-closed', function (){
 })
 
 app.on('will-quit', async (event) => {
-  /* Ensure the server process is killed when the app quits
-  if (serverProcess) {
-    serverProcess.kill();
-    serverProcess = null;
-  }*/
   event.preventDefault(); // hold quit until cleanup isdone
   await stopServer();
   app.exit(0);
