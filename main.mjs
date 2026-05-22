@@ -41,6 +41,8 @@ function createWindow(){
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
+      //pass preload to renderer process for secure ipc communication
+      preload: path.join(__dirname, 'preload.cjs')
     }
   })
   
