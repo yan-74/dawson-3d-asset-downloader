@@ -38,6 +38,7 @@
     "appId": "com.dawson-3d-animation.downloader",
     "files": [
       "main.mjs",
+      "preload.cjs",
       "server/**/*",
       "client/dist/**/*",
       "package.json",
