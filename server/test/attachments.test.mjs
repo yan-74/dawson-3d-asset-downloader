@@ -65,6 +65,18 @@ describe('Attachments routes', () => {
     expect(res.headers['content-disposition']).to.include('file.png');
   });
 
+  // Upstream failures should surface as a 502 with a clear error message.
+  it('GET /api/v1/attachments/download returns 502 on upstream error', async () => {
+    sinon.stub(axios, 'get').rejects(new Error('network'));
+
+    const res = await request(app)
+      .get('/api/v1/attachments/download')
+      .query({ url: 'https://bucket.amazonaws.com/file.png' })
+      .expect(502);
+
+    expect(res.body).to.have.property('error', 'Failed to download file');
+  });
+
   // Zip endpoint should require a non-empty files array.
   it('POST /api/v1/attachments/download/zip returns 400 when files missing', async () => {
     const res = await request(app)
