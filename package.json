@@ -41,6 +41,7 @@
       "preload.cjs",
       "server/**/*",
       "client/dist/**/*",
+      "assets/**/*",
       "package.json",
       ".env"
     ],
@@ -52,7 +53,8 @@
       "target": [
           "nsis",
           "portable"
-      ]
+      ],
+      "icon": "client/src/assets/icon.ico"
     },
     "linux": {
       "target": [
@@ -61,14 +63,21 @@
           "snap",
           "AppImage",
           "portable"
-      ]
+      ],
+      "icon": "client/src/assets/icon.png"
     },
     "directories": {
       "output": "dist"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-setup.exe",
+      "installerIcon": "client/src/assets/icon.ico",
+      "uninstallerIcon": "client/src/assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.exe"
     }
   }
 }

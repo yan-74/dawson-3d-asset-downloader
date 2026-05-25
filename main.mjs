@@ -43,7 +43,8 @@ function createWindow(){
       contextIsolation: true,
       //pass preload to renderer process for secure ipc communication
       preload: path.join(__dirname, 'preload.cjs')
-    }
+    },
+    icon: path.join(__dirname, 'assets', 'icon.png')
   })
   
   const startUrl = `http://localhost:${PORT}`;
