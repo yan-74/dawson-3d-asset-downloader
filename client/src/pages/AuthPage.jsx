@@ -55,7 +55,7 @@ function AuthenticateAutodesk({ token, setToken }) {
   return (
     <section className="login-page">
       <div className="login-card">
-        <h1 className="login-card__title">Flow Production Asset Downloader</h1>
+        <h1 className="login-card__title">3D Animation Asset Downloader</h1>
         <div className="login-card__body">
           <form
             onSubmit={(e) => {
