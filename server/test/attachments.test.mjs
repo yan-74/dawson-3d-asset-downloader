@@ -12,7 +12,6 @@ import sinon from 'sinon';
 import { PassThrough } from 'node:stream';
 import axios from 'axios';
 import app from '../app.mjs';
-import * as apiClient from '../utils/apiClient.mjs';
 
 describe('Attachments routes', () => {
   afterEach(() => sinon.restore());
@@ -115,56 +114,60 @@ describe('Attachments routes', () => {
 
   // Crossreference should surface covered vs missing files and skip auto-generated ones.
   it('POST /api/v1/attachments/:projectId/crossreference returns coverage summary', async () => {
-    const sgStub = sinon.stub(apiClient, 'sgRequest');
-    sgStub.onCall(0).resolves({
-      data: [
-        { attributes: { sg_uploaded_movie: { id: 100 } } }
-      ]
+    const postStub = sinon.stub(axios, 'post');
+    postStub.onCall(0).resolves({
+      data: {
+        data: [
+          { attributes: { sg_uploaded_movie: { id: 100 } } }
+        ]
+      }
     });
-    sgStub.onCall(1).resolves({
-      data: [
-        {
-          id: 100,
-          attributes: {
-            filename: 'covered.png',
-            content_type: 'image/png',
-            this_file: { url: 'https://bucket.amazonaws.com/covered.png' }
+    postStub.onCall(1).resolves({
+      data: {
+        data: [
+          {
+            id: 100,
+            attributes: {
+              filename: 'covered.png',
+              content_type: 'image/png',
+              this_file: { url: 'https://bucket.amazonaws.com/covered.png' }
+            }
+          },
+          {
+            id: 101,
+            attributes: {
+              filename: 'missing.png',
+              content_type: 'image/png',
+              this_file: { url: 'https://bucket.amazonaws.com/missing.png' },
+              image: 'thumb.png'
+            }
+          },
+          {
+            id: 102,
+            attributes: {
+              filename: 'skip_filmstrip_filmstrip',
+              content_type: 'image/png',
+              this_file: { url: 'https://bucket.amazonaws.com/skip.png' }
+            }
+          },
+          {
+            id: 103,
+            attributes: {
+              filename: 'skip.webm',
+              content_type: 'video/webm',
+              this_file: { url: 'https://bucket.amazonaws.com/skip.webm' }
+            }
+          },
+          {
+            id: 104,
+            attributes: {
+              filename: 'aaaaaaaaaaaaaaaa_skip.png',
+              content_type: 'image/png',
+              this_file: { url: 'https://bucket.amazonaws.com/skip2.png' }
+            }
           }
-        },
-        {
-          id: 101,
-          attributes: {
-            filename: 'missing.png',
-            content_type: 'image/png',
-            this_file: { url: 'https://bucket.amazonaws.com/missing.png' },
-            image: 'thumb.png'
-          }
-        },
-        {
-          id: 102,
-          attributes: {
-            filename: 'skip_filmstrip_filmstrip',
-            content_type: 'image/png',
-            this_file: { url: 'https://bucket.amazonaws.com/skip.png' }
-          }
-        },
-        {
-          id: 103,
-          attributes: {
-            filename: 'skip.webm',
-            content_type: 'video/webm',
-            this_file: { url: 'https://bucket.amazonaws.com/skip.webm' }
-          }
-        },
-        {
-          id: 104,
-          attributes: {
-            filename: 'aaaaaaaaaaaaaaaa_skip.png',
-            content_type: 'image/png',
-            this_file: { url: 'https://bucket.amazonaws.com/skip2.png' }
-          }
-        }
-      ]
+        ]
+      }
     });
 
     const res = await request(app)
@@ -181,7 +184,7 @@ describe('Attachments routes', () => {
 
   // Crossreference should return 500 on sgRequest failure.
   it('POST /api/v1/attachments/:projectId/crossreference returns 500 on error', async () => {
-    sinon.stub(apiClient, 'sgRequest').rejects(new Error('sg down'));
+    sinon.stub(axios, 'post').rejects(new Error('sg down'));
 
     const res = await request(app)
       .post('/api/v1/attachments/123/crossreference')
