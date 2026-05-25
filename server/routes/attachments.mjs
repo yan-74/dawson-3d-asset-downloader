@@ -186,10 +186,10 @@ router.post("/:projectId/crossreference", async (req, res) => {
     }
     //format output including missing files
     const output = {
-        totalAttachments: attachments.length,
-        coveredAttachments: covered.length,
-        notCoveredAttachments: notCovered.length,
-        missingFiles: notCovered
+      totalAttachments: attachments.data.length,
+      coveredAttachments: covered.length,
+      notCoveredAttachments: notCovered.length,
+      missingFiles: notCovered
     };
     
     res.json(output);
