@@ -1,0 +1,69 @@
+/**
+ * Projects route tests
+ *
+ * Related coverage:
+ *  - Auth/refresh/login flows in test/auth.test.mjs
+ *  - API middleware auth gate in test/apiAuth.test.mjs
+ */
+import request from 'supertest';
+import { expect } from 'chai';
+import sinon from 'sinon';
+import app from '../app.mjs';
+import * as apiClient from '../utils/apiClient.mjs';
+
+describe('Projects routes', () => {
+  afterEach(() => sinon.restore());
+
+  // Mirrors the happy-path listing used by the UI; see auth tests for token flow.
+  it('POST /api/v1/projects returns projects list', async () => {
+    const sgStub = sinon.stub(apiClient, 'sgRequest').resolves({ data: [{ id: 1, name: 'P1' }] });
+
+    const res = await request(app)
+      .post('/api/v1/projects')
+      .set('Authorization', 'Bearer token')
+      .expect(200);
+
+    expect(res.body).to.deep.equal({ data: [{ id: 1, name: 'P1' }] });
+    expect(sgStub.calledOnce).to.be.true;
+  });
+
+  // Keep failure behavior explicit so frontend can handle it deterministically.
+  it('POST /api/v1/projects returns 500 on sgRequest error', async () => {
+    sinon.stub(apiClient, 'sgRequest').rejects(new Error('sg down'));
+
+    const res = await request(app)
+      .post('/api/v1/projects')
+      .set('Authorization', 'Bearer token')
+      .expect(500);
+
+    expect(res.body).to.have.property('error', 'Failed to fetch projects');
+  });
+
+  // If ShotGrid returns no versions/attachments, download should 404.
+  it('POST /api/v1/projects/:projectId/download returns 404 when no files', async () => {
+    const sgStub = sinon.stub(apiClient, 'sgRequest');
+    sgStub.onCall(0).resolves({ data: [] });
+    sgStub.onCall(1).resolves({ data: [] });
+
+    const res = await request(app)
+      .post('/api/v1/projects/42/download')
+      .set('Authorization', 'Bearer token')
+      .send({ projectName: 'EmptyProject' })
+      .expect(404);
+
+    expect(res.body).to.have.property('error', 'No downloadable files found for this project');
+  });
+
+  // sgRequest errors during download should return a server error response.
+  it('POST /api/v1/projects/:projectId/download returns 500 on sgRequest error', async () => {
+    sinon.stub(apiClient, 'sgRequest').rejects(new Error('sg down'));
+
+    const res = await request(app)
+      .post('/api/v1/projects/7/download')
+      .set('Authorization', 'Bearer token')
+      .send({ projectName: 'Proj' })
+      .expect(500);
+
+    expect(res.body).to.have.property('error', 'Failed to download projects');
+  });
+});
