@@ -72,12 +72,12 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "${productName}-${version}-setup.exe",
+      "artifactName": "3D Animation Asset Downloader-${version}-setup.exe",
       "installerIcon": "client/src/assets/icon.ico",
       "uninstallerIcon": "client/src/assets/icon.ico"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-portable.exe"
+      "artifactName": "3D Animation Asset Downloader-${version}-portable.exe"
     }
   }
 }
