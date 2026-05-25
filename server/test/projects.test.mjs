@@ -11,14 +11,15 @@ import sinon from 'sinon';
 import { PassThrough } from 'node:stream';
 import axios from 'axios';
 import app from '../app.mjs';
-import * as apiClient from '../utils/apiClient.mjs';
 
 describe('Projects routes', () => {
   afterEach(() => sinon.restore());
 
   // Mirrors the happy-path listing used by the UI; see auth tests for token flow.
   it('POST /api/v1/projects returns projects list', async () => {
-    const sgStub = sinon.stub(apiClient, 'sgRequest').resolves({ data: [{ id: 1, name: 'P1' }] });
+    const postStub = sinon.stub(axios, 'post').resolves({
+      data: { data: [{ id: 1, name: 'P1' }] }
+    });
 
     const res = await request(app)
       .post('/api/v1/projects')
@@ -26,12 +27,12 @@ describe('Projects routes', () => {
       .expect(200);
 
     expect(res.body).to.deep.equal({ data: [{ id: 1, name: 'P1' }] });
-    expect(sgStub.calledOnce).to.be.true;
+    expect(postStub.calledOnce).to.be.true;
   });
 
   // Keep failure behavior explicit so frontend can handle it deterministically.
   it('POST /api/v1/projects returns 500 on sgRequest error', async () => {
-    sinon.stub(apiClient, 'sgRequest').rejects(new Error('sg down'));
+    sinon.stub(axios, 'post').rejects(new Error('sg down'));
 
     const res = await request(app)
       .post('/api/v1/projects')
@@ -43,9 +44,9 @@ describe('Projects routes', () => {
 
   // If ShotGrid returns no versions/attachments, download should 404.
   it('POST /api/v1/projects/:projectId/download returns 404 when no files', async () => {
-    const sgStub = sinon.stub(apiClient, 'sgRequest');
-    sgStub.onCall(0).resolves({ data: [] });
-    sgStub.onCall(1).resolves({ data: [] });
+    const postStub = sinon.stub(axios, 'post');
+    postStub.onCall(0).resolves({ data: { data: [] } });
+    postStub.onCall(1).resolves({ data: { data: [] } });
 
     const res = await request(app)
       .post('/api/v1/projects/42/download')
@@ -58,7 +59,7 @@ describe('Projects routes', () => {
 
   // sgRequest errors during download should return a server error response.
   it('POST /api/v1/projects/:projectId/download returns 500 on sgRequest error', async () => {
-    sinon.stub(apiClient, 'sgRequest').rejects(new Error('sg down'));
+    sinon.stub(axios, 'post').rejects(new Error('sg down'));
 
     const res = await request(app)
       .post('/api/v1/projects/7/download')
@@ -71,52 +72,56 @@ describe('Projects routes', () => {
 
   // Successful download should set zip headers and only fetch AWS-hosted files.
   it('POST /api/v1/projects/:projectId/download returns zip and skips non-aws urls', async () => {
-    const sgStub = sinon.stub(apiClient, 'sgRequest');
-    sgStub.onCall(0).resolves({
-      data: [
-        {
-          id: 10,
-          attributes: {
-            sg_uploaded_movie: {
-              id: 900,
-              name: 'clip.mov',
-              url: 'https://bucket.amazonaws.com/clip.mov'
+    const postStub = sinon.stub(axios, 'post');
+    postStub.onCall(0).resolves({
+      data: {
+        data: [
+          {
+            id: 10,
+            attributes: {
+              sg_uploaded_movie: {
+                id: 900,
+                name: 'clip.mov',
+                url: 'https://bucket.amazonaws.com/clip.mov'
+              }
+            },
+            relationships: {
+              user: { data: { name: 'Student' } },
+              tags: { data: [{ name: 'TagA' }] }
+            }
+          }
+        ]
+      }
+    });
+    postStub.onCall(1).resolves({
+      data: {
+        data: [
+          {
+            id: 900,
+            attributes: {
+              filename: 'covered.png',
+              content_type: 'image/png',
+              this_file: { url: 'https://bucket.amazonaws.com/covered.png' }
             }
           },
-          relationships: {
-            user: { data: { name: 'Student' } },
-            tags: { data: [{ name: 'TagA' }] }
+          {
+            id: 901,
+            attributes: {
+              filename: 'extra.png',
+              content_type: 'image/png',
+              this_file: { url: 'https://bucket.amazonaws.com/extra.png' }
+            }
+          },
+          {
+            id: 902,
+            attributes: {
+              filename: 'skip.png',
+              content_type: 'image/png',
+              this_file: { url: 'https://example.com/skip.png' }
+            }
           }
-        }
-      ]
-    });
-    sgStub.onCall(1).resolves({
-      data: [
-        {
-          id: 900,
-          attributes: {
-            filename: 'covered.png',
-            content_type: 'image/png',
-            this_file: { url: 'https://bucket.amazonaws.com/covered.png' }
-          }
-        },
-        {
-          id: 901,
-          attributes: {
-            filename: 'extra.png',
-            content_type: 'image/png',
-            this_file: { url: 'https://bucket.amazonaws.com/extra.png' }
-          }
-        },
-        {
-          id: 902,
-          attributes: {
-            filename: 'skip.png',
-            content_type: 'image/png',
-            this_file: { url: 'https://example.com/skip.png' }
-          }
-        }
-      ]
+        ]
+      }
     });
 
     const getStub = sinon.stub(axios, 'get').callsFake(async () => {
