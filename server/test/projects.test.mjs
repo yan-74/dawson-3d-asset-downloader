@@ -8,6 +8,8 @@
 import request from 'supertest';
 import { expect } from 'chai';
 import sinon from 'sinon';
+import { PassThrough } from 'node:stream';
+import axios from 'axios';
 import app from '../app.mjs';
 import * as apiClient from '../utils/apiClient.mjs';
 
@@ -65,5 +67,72 @@ describe('Projects routes', () => {
       .expect(500);
 
     expect(res.body).to.have.property('error', 'Failed to download projects');
+  });
+
+  // Successful download should set zip headers and only fetch AWS-hosted files.
+  it('POST /api/v1/projects/:projectId/download returns zip and skips non-aws urls', async () => {
+    const sgStub = sinon.stub(apiClient, 'sgRequest');
+    sgStub.onCall(0).resolves({
+      data: [
+        {
+          id: 10,
+          attributes: {
+            sg_uploaded_movie: {
+              id: 900,
+              name: 'clip.mov',
+              url: 'https://bucket.amazonaws.com/clip.mov'
+            }
+          },
+          relationships: {
+            user: { data: { name: 'Student' } },
+            tags: { data: [{ name: 'TagA' }] }
+          }
+        }
+      ]
+    });
+    sgStub.onCall(1).resolves({
+      data: [
+        {
+          id: 900,
+          attributes: {
+            filename: 'covered.png',
+            content_type: 'image/png',
+            this_file: { url: 'https://bucket.amazonaws.com/covered.png' }
+          }
+        },
+        {
+          id: 901,
+          attributes: {
+            filename: 'extra.png',
+            content_type: 'image/png',
+            this_file: { url: 'https://bucket.amazonaws.com/extra.png' }
+          }
+        },
+        {
+          id: 902,
+          attributes: {
+            filename: 'skip.png',
+            content_type: 'image/png',
+            this_file: { url: 'https://example.com/skip.png' }
+          }
+        }
+      ]
+    });
+
+    const getStub = sinon.stub(axios, 'get').callsFake(async () => {
+      const stream = new PassThrough();
+      stream.end('data');
+      return { data: stream };
+    });
+
+    const res = await request(app)
+      .post('/api/v1/projects/1/download')
+      .set('Authorization', 'Bearer token')
+      .send({ projectName: 'ProjectOne' })
+      .expect(200);
+
+    expect(res.headers['content-type']).to.include('application/zip');
+    expect(res.headers['content-disposition']).to.include('ProjectOne.zip');
+    expect(getStub.callCount).to.equal(2);
   });
 });
