@@ -6,15 +6,6 @@ import "./ProjectsPage.css";
 import "./Modal.css";
 import Logout from "./Logout.jsx";
 
-function buildDownloadHref(file) {
-	const url = file?.url;
-	if (!url) return null;
-
-	const filename = file?.filename ?? file?.name ?? "download";
-	const params = new URLSearchParams({ url, filename });
-	return `/api/v1/attachments/download?${params.toString()}`;
-}
-
 function sanitizeZipLabel(input) {
 	const raw = String(input ?? "").trim();
 	if (!raw) return "download";
@@ -153,6 +144,19 @@ function DownloadOptionsModal({ projects, token, onClose }) {
 		setError(null);
 
 		try {
+			let downloadDir = null;
+			if (downloadMode === "sequential") {
+				if (!window?.electronAPI?.selectDownloadDir) {
+					setError("Sequential download is only available in the desktop app");
+					return;
+				}
+				downloadDir = await window.electronAPI.selectDownloadDir();
+				if (!downloadDir) {
+					setError("No download directory selected");
+					return;
+				}
+			}
+
 			const usedNames = new Set();
 			for (const project of projects) {
 				const base = sanitizeZipLabel(project?.attributes?.name ?? `project_${project?.id}`);
@@ -201,14 +205,10 @@ function DownloadOptionsModal({ projects, token, onClose }) {
 						files.push({ url: file.url, filename: file.filename ?? file.name ?? "download" });
 					}
 
-					for (const file of files) {
-						const href = buildDownloadHref(file);
-						if (!href) continue;
-						const a = document.createElement("a");
-						a.href = href;
-						a.download = file.filename ?? "download";
-						a.click();
-						await new Promise((resolve) => setTimeout(resolve, 200));
+					const result = await window.electronAPI.downloadFiles(files, downloadDir, token);
+					const failed = result?.results?.filter((r) => !r.success) ?? [];
+					if (failed.length) {
+						setError(`Failed to download ${failed.length} file(s)`);
 					}
 				}
 
