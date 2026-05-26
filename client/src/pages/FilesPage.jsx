@@ -108,9 +108,13 @@ function buildDownloadHref(file) {
 	const url = file?.url;
 	if (!url) return null;
 
-	const filename = file?.filename ?? file?.name ?? "download";
+	const filename = getDownloadFilename(file);
 	const params = new URLSearchParams({ url, filename });
 	return `/api/v1/attachments/download?${params.toString()}`;
+}
+
+function getDownloadFilename(file) {
+	return file?.filename ?? file?.name ?? "download";
 }
 
 function formatCreatorName(creatorName) {
@@ -197,6 +201,10 @@ function DownloadFiles({ selectedFiles, token, onClose}){
 		setIsDownloading(true);
 		setError(null);
 		try{
+			if (!window?.electronAPI?.selectDownloadDir) {
+				setError("Sequential download is only available in the desktop app");
+				return;
+			}
 			// prompt user to pick a destination folder via native OS dialog
 			const downloadDir = await window.electronAPI.selectDownloadDir();
 			if (!downloadDir) {
@@ -352,6 +360,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		const isSelected = selectedRowKeys.has(rowKey);
 		const tagText = getFileFieldText(file, "tags").trim();
 		const playlistText = getFileFieldText(file, "playlist").trim();
+		const fileName = getDownloadFilename(file);
 
 		return (
 			<tr key={rowKey} className={isSelected ? "is-selected" : ""}>
@@ -374,9 +383,8 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 				<td className="assets-col-name">
 					{(() => {
 						const href = buildDownloadHref(file);
-						const label = file?.name ?? file?.filename ?? "Unknown";
-						if (!href) return label;
-						return <a href={href}>{label}</a>;
+						if (!href) return fileName;
+						return <a href={href}>{fileName}</a>;
 					})()}
 				</td>
 				<td className="assets-col-creator">{formatCreatorName(file?.student)}</td>
@@ -541,7 +549,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 					{filesToRender.map((file) => {
 						const rowKey = String(file.id);
 						const isSelected = selectedRowKeys.has(rowKey);
-						const fileName = file?.name ?? file?.filename ?? "Unknown";
+						const fileName = getDownloadFilename(file);
 						const href = buildDownloadHref(file);
 
 						return (

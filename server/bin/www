@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import app from '../app.mjs';
+import { pathToFileURL } from 'url';
 
 //const port = process.env.PORT || 3000; 
 
@@ -24,6 +25,18 @@ export function stopServer() {
       console.log('HTTP server closed');
       resolve();
     });
+  });
+}
+
+const port = process.env.PORT || 3000;
+const isDirectRun = process.argv[1]
+  ? import.meta.url === pathToFileURL(process.argv[1]).href
+  : false;
+
+if (isDirectRun) {
+  startServer(port).catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
   });
 }
 
