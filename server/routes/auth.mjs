@@ -25,13 +25,15 @@ router.post('/me', async (req, res) => {
     return res.status(400).json({error: 'Missing username or password'})
   }
   try{
+    const payload = new URLSearchParams({
+      username,
+      password,
+      grant_type: "password",
+    });
+
     const response = await axios.post(
       "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
-      {
-        username: username,
-        password: password,
-        grant_type: "password",
-      },
+      payload,
       {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
@@ -64,12 +66,14 @@ router.get('/refresh', async (req, res)=>{
     if(!refreshToken){
       return res.json({token: null})
     }
+    const payload = new URLSearchParams({
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    });
+
     const response = await axios.post(
       "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
-      {
-        "refresh_token": refreshToken,
-        "grant_type":"refresh_token"
-      },
+      payload,
       { 
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -82,7 +86,8 @@ router.get('/refresh', async (req, res)=>{
   }catch(error){
     //if there's an error, assume that user credentials have expired
     delete tempTokenObj[uid]
-    return res.status(error.status).json({title: error.title})
+    const status = error.response?.status ?? 500;
+    return res.status(status).json({title: error.response?.statusText ?? 'Refresh failed'})
   }
 })
 
