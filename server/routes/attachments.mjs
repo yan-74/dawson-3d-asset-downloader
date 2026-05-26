@@ -7,6 +7,22 @@ import { pipeline } from "node:stream/promises";
 import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
+const STREAM_TIMEOUT_MS = 60_000;
+const STREAM_MAX_BYTES = 1024 * 1024 * 1024;
+const ZIP_CONCURRENCY = 3;
+
+async function runWithLimit(items, limit, worker) {
+  const queue = [...items];
+  const workers = Array.from({ length: Math.min(limit, queue.length) }, async () => {
+    while (queue.length) {
+      const item = queue.shift();
+      if (!item) return;
+      await worker(item);
+    }
+  });
+
+  await Promise.all(workers);
+}
 
 // code referenced: https://stackoverflow.com/questions/71534322/http-stream-using-axios-node-js
 // https://dev.to/devin-rosario/how-to-nodejs-send-file-from-server-to-client-quickly-4267#:~:text=Can%20I%20stream%20a%20file,%23%23%20Additional%20Frequently%20Asked%20Questions
@@ -36,6 +52,9 @@ router.get('/download', async (req, res) => {
 
     const upstream = await axios.get(parsedUrl.toString(), {
       responseType: 'stream',
+      timeout: STREAM_TIMEOUT_MS,
+      maxContentLength: STREAM_MAX_BYTES,
+      maxBodyLength: STREAM_MAX_BYTES,
       //maxRedirects: 5,
       // If the frontend supplies Authorization to *this* API, forward it.
       //Authorization: `Bearer ${token}`
@@ -78,20 +97,23 @@ router.post("/download/zip", async (req, res) => {
   //pipe archive data to response
   archive.pipe(res);
 
-  for (const { url, filename } of files) {
+  await runWithLimit(files, ZIP_CONCURRENCY, async ({ url, filename }) => {
     try{
       const parsedUrl = new URL(url);
-      if(!parsedUrl.hostname.includes("amazonaws.com")) continue; //skip non-aws urls for security
+      if(!parsedUrl.hostname.includes("amazonaws.com")) return; //skip non-aws urls for security
       //fetch s3 file as stream
       const upstream = await axios.get(parsedUrl.toString(), {
         responseType: 'stream',
+        timeout: STREAM_TIMEOUT_MS,
+        maxContentLength: STREAM_MAX_BYTES,
+        maxBodyLength: STREAM_MAX_BYTES,
       }); 
       //append to zip archive with correct path
       archive.append(upstream.data, { name: `${safeName}/${filename}` });
     } catch (error) {
       console.error(`Skipping ${filename}:`, error.message);
     }
-  }
+  });
   //done appending files, finalize the archive
   await archive.finalize();
 });
@@ -119,6 +141,9 @@ router.post("/download/batch", async (req, res) => {
       //fetch s3 file as stream
       const upstream = await axios.get(parsedUrl.toString(), {
         responseType: 'stream',
+        timeout: STREAM_TIMEOUT_MS,
+        maxContentLength: STREAM_MAX_BYTES,
+        maxBodyLength: STREAM_MAX_BYTES,
       }); 
       const destPath = path.join(downloadDir, filename);
       await pipeline(upstream.data, fs.createWriteStream(destPath));
