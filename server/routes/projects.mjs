@@ -8,6 +8,20 @@ const STREAM_TIMEOUT_MS = 60_000;
 const STREAM_MAX_BYTES = 1024 * 1024 * 1024;
 const ZIP_CONCURRENCY = 3;
 
+function isAllowedS3Host(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  return host === 'amazonaws.com' || host.endsWith('.amazonaws.com');
+}
+
+function sanitizeZipPart(value) {
+  const safe = String(value || '')
+    .replace(/\.\.+/g, '_')
+    .replace(/[/\\]/g, '_')
+    .replace(/[\r\n]/g, '')
+    .trim();
+  return safe || 'untitled';
+}
+
 async function runWithLimit(items, limit, worker) {
   const queue = [...items];
   const workers = Array.from({ length: Math.min(limit, queue.length) }, async () => {
@@ -43,6 +57,7 @@ router.post("/:projectId/download", async (req, res) => {
   const token = req.headers.authorization;
   const { projectId } = req.params;
   const projectName = req.body.projectName || `project_${projectId}`;
+  const safeProjectName = sanitizeZipPart(projectName);
 
   try {
     const filters = [["project.Project.id", "is", parseInt(projectId)]];
@@ -66,8 +81,8 @@ router.post("/:projectId/download", async (req, res) => {
     const coveredIds = new Set();
     const files = [];
 
-    addVersions(versions, files, projectName, coveredIds);
-    addAttachments(attachments, files, projectName, coveredIds);
+    addVersions(versions, files, safeProjectName, coveredIds);
+    addAttachments(attachments, files, safeProjectName, coveredIds);
 
     if (files.length === 0) {
       return res.status(404).json({ error: "No downloadable files found for this project" });
@@ -75,7 +90,7 @@ router.post("/:projectId/download", async (req, res) => {
 
     //set headers for zip file download
     res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', `attachment; filename="${projectName}.zip"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${safeProjectName}.zip"`);
 
     // archiver code referenced from: https://www.archiverjs.com/docs/quickstart/
 
@@ -87,7 +102,7 @@ router.post("/:projectId/download", async (req, res) => {
     await runWithLimit(files, ZIP_CONCURRENCY, async ({ url, archivePath }) => {
       try{
         const parsedUrl = new URL(url);
-        if(!parsedUrl.hostname.includes("amazonaws.com")) return; //skip non-aws urls for security
+        if(!isAllowedS3Host(parsedUrl.hostname)) return; //skip non-aws urls for security
         //fetch s3 file as stream
         const upstream = await axios.get(parsedUrl.toString(), {
           responseType: 'stream',
@@ -127,9 +142,14 @@ function addVersions(versions, files, projectName, coveredIds){
       ? filename.slice(filename.lastIndexOf(".") + 1).toLowerCase()
       : "unknown";
 
+    const safeStudent = sanitizeZipPart(student);
+    const safeTag = sanitizeZipPart(tagFolder);
+    const safeExt = sanitizeZipPart(ext);
+    const safeFilename = sanitizeZipPart(filename);
+
     files.push({
       url: movie.url,
-      archivePath: `${projectName}/${student}/${tagFolder}/${ext}/${filename}`,
+      archivePath: `${projectName}/${safeStudent}/${safeTag}/${safeExt}/${safeFilename}`,
     });
   }
 }
@@ -147,9 +167,11 @@ function addAttachments(attachments, files, projectName, coveredIds){
     ) continue;
     if (!attachment.attributes.this_file?.url) continue;
 
+    const safeName = sanitizeZipPart(name);
+
     files.push({
       url: attachment.attributes.this_file.url,
-      archivePath: `${projectName}/Attachments/${name}`,
+      archivePath: `${projectName}/Attachments/${safeName}`,
     })
   }
 }

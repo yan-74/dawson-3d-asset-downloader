@@ -11,6 +11,33 @@ const STREAM_TIMEOUT_MS = 60_000;
 const STREAM_MAX_BYTES = 1024 * 1024 * 1024;
 const ZIP_CONCURRENCY = 3;
 
+function isAllowedS3Host(hostname) {
+  const host = String(hostname || '').toLowerCase();
+  return host === 'amazonaws.com' || host.endsWith('.amazonaws.com');
+}
+
+function sanitizeDownloadName(name) {
+  const safe = String(name || 'download')
+    .replace(/[\r\n"]/g, '')
+    .replace(/[/\\]/g, '_')
+    .trim();
+  return safe || 'download';
+}
+
+function sanitizeZipPart(value) {
+  const safe = String(value || '')
+    .replace(/\.\.+/g, '_')
+    .replace(/[/\\]/g, '_')
+    .replace(/[\r\n]/g, '')
+    .trim();
+  return safe || 'untitled';
+}
+
+function isPathWithinBase(baseDir, targetPath) {
+  const relative = path.relative(baseDir, targetPath);
+  return !!relative && !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
 async function runWithLimit(items, limit, worker) {
   const queue = [...items];
   const workers = Array.from({ length: Math.min(limit, queue.length) }, async () => {
@@ -43,12 +70,11 @@ router.get('/download', async (req, res) => {
     }
 
     // Minimal allowlist: only proxy Amazon S3-style hosts.
-    const host = parsedUrl.hostname.toLowerCase();
-    if (!host.includes('amazonaws.com')) {
+    if (!isAllowedS3Host(parsedUrl.hostname)) {
       return res.status(400).json({ error: 'Only S3 urls are allowed' });
     }
 
-    const filename = String(req.query.filename || 'download');
+    const filename = sanitizeDownloadName(req.query.filename);
 
     const upstream = await axios.get(parsedUrl.toString(), {
       responseType: 'stream',
@@ -85,7 +111,7 @@ router.post("/download/zip", async (req, res) => {
     return res.status(400).json({ error: "No files provided" });
   }
 
-  const safeName = zipName ? `${zipName}` : "files";
+  const safeName = sanitizeZipPart(zipName || "files");
   //set headers for zip file download
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="${safeName}.zip"`);
@@ -100,7 +126,7 @@ router.post("/download/zip", async (req, res) => {
   await runWithLimit(files, ZIP_CONCURRENCY, async ({ url, filename }) => {
     try{
       const parsedUrl = new URL(url);
-      if(!parsedUrl.hostname.includes("amazonaws.com")) return; //skip non-aws urls for security
+      if(!isAllowedS3Host(parsedUrl.hostname)) return; //skip non-aws urls for security
       //fetch s3 file as stream
       const upstream = await axios.get(parsedUrl.toString(), {
         responseType: 'stream',
@@ -109,7 +135,8 @@ router.post("/download/zip", async (req, res) => {
         maxBodyLength: STREAM_MAX_BYTES,
       }); 
       //append to zip archive with correct path
-      archive.append(upstream.data, { name: `${safeName}/${filename}` });
+      const entryName = sanitizeZipPart(filename);
+      archive.append(upstream.data, { name: `${safeName}/${entryName}` });
     } catch (error) {
       console.error(`Skipping ${filename}:`, error.message);
     }
@@ -134,7 +161,7 @@ router.post("/download/batch", async (req, res) => {
     try{
       const parsedUrl = new URL(url);
       //skip non-aws urls for security
-      if(!parsedUrl.hostname.includes("amazonaws.com")){
+      if(!isAllowedS3Host(parsedUrl.hostname)){
         results.push({ filename, success: "false", error: "Invalid URL" });
         continue;
       }; 
@@ -145,7 +172,12 @@ router.post("/download/batch", async (req, res) => {
         maxContentLength: STREAM_MAX_BYTES,
         maxBodyLength: STREAM_MAX_BYTES,
       }); 
-      const destPath = path.join(downloadDir, filename);
+      const baseDir = path.resolve(downloadDir);
+      const destPath = path.resolve(baseDir, String(filename || 'download'));
+      if (!isPathWithinBase(baseDir, destPath)) {
+        results.push({ filename, success: "false", error: "Invalid filename" });
+        continue;
+      }
       await pipeline(upstream.data, fs.createWriteStream(destPath));
       results.push({ filename, success: "true" });
     } catch (error) {
