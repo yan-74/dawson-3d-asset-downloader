@@ -4,6 +4,22 @@ import archiver from "archiver";
 import { sgRequest } from "../utils/apiClient.mjs";
 
 const router = express.Router();
+const STREAM_TIMEOUT_MS = 60_000;
+const STREAM_MAX_BYTES = 1024 * 1024 * 1024;
+const ZIP_CONCURRENCY = 3;
+
+async function runWithLimit(items, limit, worker) {
+  const queue = [...items];
+  const workers = Array.from({ length: Math.min(limit, queue.length) }, async () => {
+    while (queue.length) {
+      const item = queue.shift();
+      if (!item) return;
+      await worker(item);
+    }
+  });
+
+  await Promise.all(workers);
+}
 
 router.post("/", async (req, res) => {
   const token = req.headers.authorization;
@@ -68,20 +84,23 @@ router.post("/:projectId/download", async (req, res) => {
     //pipe archive data to response
     archive.pipe(res);
 
-    for (const { url, archivePath } of files) {
+    await runWithLimit(files, ZIP_CONCURRENCY, async ({ url, archivePath }) => {
       try{
         const parsedUrl = new URL(url);
-        if(!parsedUrl.hostname.includes("amazonaws.com")) continue; //skip non-aws urls for security
+        if(!parsedUrl.hostname.includes("amazonaws.com")) return; //skip non-aws urls for security
         //fetch s3 file as stream
         const upstream = await axios.get(parsedUrl.toString(), {
           responseType: 'stream',
+          timeout: STREAM_TIMEOUT_MS,
+          maxContentLength: STREAM_MAX_BYTES,
+          maxBodyLength: STREAM_MAX_BYTES,
         }); 
         //append to zip archive with correct path
         archive.append(upstream.data, { name: archivePath });
       } catch (error) {
         console.error(`Skipping ${archivePath}:`, error.message);
       }
-    }
+    });
     //done appending files, finalize the archive
     await archive.finalize();
   } catch (error) {
