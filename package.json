@@ -38,8 +38,10 @@
     "appId": "com.dawson-3d-animation.downloader",
     "files": [
       "main.mjs",
+      "preload.cjs",
       "server/**/*",
       "client/dist/**/*",
+      "assets/**/*",
       "package.json",
       ".env"
     ],
@@ -51,7 +53,8 @@
       "target": [
           "nsis",
           "portable"
-      ]
+      ],
+      "icon": "client/src/assets/icon.ico"
     },
     "linux": {
       "target": [
@@ -60,14 +63,21 @@
           "snap",
           "AppImage",
           "portable"
-      ]
+      ],
+      "icon": "client/src/assets/icon.png"
     },
     "directories": {
       "output": "dist"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "3D Animation Asset Downloader-${version}-setup.exe",
+      "installerIcon": "client/src/assets/icon.ico",
+      "uninstallerIcon": "client/src/assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "3D Animation Asset Downloader-${version}-portable.exe"
     }
   }
 }

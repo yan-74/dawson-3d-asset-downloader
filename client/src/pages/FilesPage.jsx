@@ -108,9 +108,13 @@ function buildDownloadHref(file) {
 	const url = file?.url;
 	if (!url) return null;
 
-	const filename = file?.filename ?? file?.name ?? "download";
+	const filename = getDownloadFilename(file);
 	const params = new URLSearchParams({ url, filename });
 	return `/api/v1/attachments/download?${params.toString()}`;
+}
+
+function getDownloadFilename(file) {
+	return file?.filename ?? file?.name ?? "download";
 }
 
 function formatCreatorName(creatorName) {
@@ -195,20 +199,41 @@ function DownloadFiles({ selectedFiles, token, onClose}){
 
 	const handleSequentialDownload = async () => {
 		setIsDownloading(true);
-		//for sequential downloads use same method as zip download but trigger individual downloads for each file instead of one blob
-		for (const file of selectedFiles) {
-			const href = buildDownloadHref(file);
-			if (!href) continue;
-			const a = document.createElement("a");
-			a.href = href;
-			a.download = file.filename ?? file.name ?? "file";
-			a.click();
-			//small delay to avoid overwhelming the browser with multiple download prompts at once - adjust as needed
-			await new Promise((resolve) => setTimeout(resolve, 300));
+		setError(null);
+		try{
+			if (!window?.electronAPI?.selectDownloadDir) {
+				setError("Sequential download is only available in the desktop app");
+				return;
+			}
+			// prompt user to pick a destination folder via native OS dialog
+			const downloadDir = await window.electronAPI.selectDownloadDir();
+			if (!downloadDir) {
+				setError("No download directory selected");
+				return;
+			}
+			//map selected files into format for batch download endpoint
+			const files = selectedFiles.map(file => ({
+				url: file.url,
+				filename: file.filename ?? file.name ?? "untitled"
+			}));
+
+			// send files + destination to main process, which forwards to Express
+			// Express fetches from S3 and writes directly to disk — no browser popups
+			const result = await window.electronAPI.downloadFiles(files, downloadDir, token);
+			
+			const failed = result.results.filter(r => !r.success);
+			if (failed.length) {
+				setError(`Failed to download ${failed.length} file(s)`);
+			} else {
+				onClose();
+			}
+		} catch (error) {
+			setError("Sequential download failed");
+			console.error("Sequential download failed", error);
+		} finally {
+			setIsDownloading(false);
 		}
-		setIsDownloading(false);
-		onClose();
-	}
+	};
 
 	return(
 		<div className="modal-overlay">
@@ -335,6 +360,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 		const isSelected = selectedRowKeys.has(rowKey);
 		const tagText = getFileFieldText(file, "tags").trim();
 		const playlistText = getFileFieldText(file, "playlist").trim();
+		const fileName = getDownloadFilename(file);
 
 		return (
 			<tr key={rowKey} className={isSelected ? "is-selected" : ""}>
@@ -357,9 +383,8 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 				<td className="assets-col-name">
 					{(() => {
 						const href = buildDownloadHref(file);
-						const label = file?.name ?? file?.filename ?? "Unknown";
-						if (!href) return label;
-						return <a href={href}>{label}</a>;
+						if (!href) return fileName;
+						return <a href={href}>{fileName}</a>;
 					})()}
 				</td>
 				<td className="assets-col-creator">{formatCreatorName(file?.student)}</td>
@@ -524,7 +549,7 @@ function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 					{filesToRender.map((file) => {
 						const rowKey = String(file.id);
 						const isSelected = selectedRowKeys.has(rowKey);
-						const fileName = file?.name ?? file?.filename ?? "Unknown";
+						const fileName = getDownloadFilename(file);
 						const href = buildDownloadHref(file);
 
 						return (

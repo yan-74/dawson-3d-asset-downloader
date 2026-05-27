@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser"
 const router = express.Router()
 // get it from the .env file, otherwise cryptographically generate a HMAC_SECRET
 const HMAC_SECRET = process.env.HMAC_SECRET || tokenGenerate()
+const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true'
 
 // TODO: Switch to using mongodb or redis on some kind of local database 
 const tempTokenObj = {}
@@ -25,13 +26,15 @@ router.post('/me', async (req, res) => {
     return res.status(400).json({error: 'Missing username or password'})
   }
   try{
+    const payload = new URLSearchParams({
+      username,
+      password,
+      grant_type: "password",
+    });
+
     const response = await axios.post(
       "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
-      {
-        username: username,
-        password: password,
-        grant_type: "password",
-      },
+      payload,
       {
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
@@ -44,7 +47,9 @@ router.post('/me', async (req, res) => {
     res.cookie("uid", usernameHash, {
       // remove after 24 hours
       expires: new Date(Date.now() + 1000 * 60 * 60 * 24),
-      httpOnly: true
+      httpOnly: true,
+      sameSite: "lax",
+      secure: COOKIE_SECURE
     })
     res.json({token: response.data.access_token})
   }catch(err){
@@ -64,12 +69,14 @@ router.get('/refresh', async (req, res)=>{
     if(!refreshToken){
       return res.json({token: null})
     }
+    const payload = new URLSearchParams({
+      refresh_token: refreshToken,
+      grant_type: "refresh_token",
+    });
+
     const response = await axios.post(
       "https://dawsonsite.shotgunstudio.com/api/v1.1/auth/access_token",
-      {
-        "refresh_token": refreshToken,
-        "grant_type":"refresh_token"
-      },
+      payload,
       { 
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -82,7 +89,8 @@ router.get('/refresh', async (req, res)=>{
   }catch(error){
     //if there's an error, assume that user credentials have expired
     delete tempTokenObj[uid]
-    return res.status(error.status).json({title: error.title})
+    const status = error.response?.status ?? 500;
+    return res.status(status).json({title: error.response?.statusText ?? 'Refresh failed'})
   }
 })
 
@@ -91,7 +99,9 @@ router.get('/logout', async (req, res)=>{
   res.cookie("uid", null, {
     // immediately expire uid
     expires: new Date(1),
-    httpOnly: true
+    httpOnly: true,
+    sameSite: "lax",
+    secure: COOKIE_SECURE
   })
   res.status(200)
     .json({ success: true, message: 'User logged out successfully' })
