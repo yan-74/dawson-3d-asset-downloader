@@ -16,9 +16,11 @@ const swaggerDefinition = {
   servers: [{ url: "/api" }],
 };
 
+const routesGlob = path.join(__dirname, "routes", "*.mjs").replace(/\\/g, "/");
+
 const options = {
   definition: swaggerDefinition,
-  apis: [path.join(__dirname, "routes", "*.mjs")],
+  apis: [routesGlob],
 };
 
 const swaggerSpec = swaggerJSDoc(options);
