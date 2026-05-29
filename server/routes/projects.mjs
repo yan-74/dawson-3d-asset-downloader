@@ -3,16 +3,30 @@ import axios from "axios";
 import archiver from "archiver";
 import { sgRequest } from "../utils/apiClient.mjs";
 
+/**
+ * Express router for project listing and download endpoints.
+ * @type {import('express').Router}
+ */
 const router = express.Router();
 const STREAM_TIMEOUT_MS = 60_000;
 const STREAM_MAX_BYTES = 1024 * 1024 * 1024;
 const ZIP_CONCURRENCY = 3;
 
+/**
+ * Validate that a hostname is an AWS S3 host.
+ * @param {string} hostname
+ * @returns {boolean}
+ */
 function isAllowedS3Host(hostname) {
   const host = String(hostname || '').toLowerCase();
   return host === 'amazonaws.com' || host.endsWith('.amazonaws.com');
 }
 
+/**
+ * Sanitize a zip path segment to avoid traversal and invalid characters.
+ * @param {string} value
+ * @returns {string}
+ */
 function sanitizeZipPart(value) {
   const safe = String(value || '')
     .replace(/\.\.+/g, '_')
@@ -22,6 +36,14 @@ function sanitizeZipPart(value) {
   return safe || 'untitled';
 }
 
+/**
+ * Run async work for a list of items with a fixed concurrency limit.
+ * @template T
+ * @param {T[]} items
+ * @param {number} limit
+ * @param {(item: T) => Promise<void>} worker
+ * @returns {Promise<void>}
+ */
 async function runWithLimit(items, limit, worker) {
   const queue = [...items];
   const workers = Array.from({ length: Math.min(limit, queue.length) }, async () => {
@@ -35,6 +57,10 @@ async function runWithLimit(items, limit, worker) {
   await Promise.all(workers);
 }
 
+/**
+ * POST /api/v1/projects
+ * List projects with basic metadata.
+ */
 router.post("/", async (req, res) => {
   const token = req.headers.authorization;
 
@@ -50,9 +76,11 @@ router.post("/", async (req, res) => {
   }
 });
 
-// Download entire project as a nested zip
-// POST /api/v1/projects/:projectId/download
-// Body: { projectName: string }
+/**
+ * POST /api/v1/projects/:projectId/download
+ * Stream a zip containing project versions and attachments.
+ * Body: { projectName: string }
+ */
 router.post("/:projectId/download", async (req, res) => {
   const token = req.headers.authorization;
   const { projectId } = req.params;
@@ -126,6 +154,13 @@ router.post("/:projectId/download", async (req, res) => {
   }
 });
 
+/**
+ * Add version movie files to the zip manifest.
+ * @param {any} versions
+ * @param {{ url: string, archivePath: string }[]} files
+ * @param {string} projectName
+ * @param {Set<number>} coveredIds
+ */
 function addVersions(versions, files, projectName, coveredIds){
   for(const version of versions.data){
     const movie = version.attributes.sg_uploaded_movie;
@@ -154,6 +189,13 @@ function addVersions(versions, files, projectName, coveredIds){
   }
 }
 
+/**
+ * Add attachment files to the zip manifest.
+ * @param {any} attachments
+ * @param {{ url: string, archivePath: string }[]} files
+ * @param {string} projectName
+ * @param {Set<number>} coveredIds
+ */
 function addAttachments(attachments, files, projectName, coveredIds){
   for(const attachment of attachments.data){
     if(coveredIds.has(attachment.id)) continue;
