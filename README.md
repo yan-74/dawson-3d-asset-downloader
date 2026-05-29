@@ -34,6 +34,11 @@ A tool for the 3D Animation department to filter and download files and student 
 
 ## Running the project
 
+### Quick Start (Install the Desktop App)
+1. Run the provided installer `.exe`.
+2. Launch the app from the Start Menu/desktop shortcut.
+3. Sign in with your ShotGrid credentials.
+
 ### App Setup
 - From the project root, install dependencies:
 ```sh
