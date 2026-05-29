@@ -1,8 +1,16 @@
 import express from "express";
 import { sgRequest } from "../utils/apiClient.mjs";
 
+/**
+ * Express router for version listing endpoints.
+ * @type {import('express').Router}
+ */
 const router = express.Router();
 
+/**
+ * POST /api/v1/versions/:projectId
+ * Return project versions with movie metadata and thumbnail info.
+ */
 router.post("/:projectId", async (req, res) => {
   const token = req.headers.authorization;
 
