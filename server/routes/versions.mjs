@@ -34,11 +34,15 @@ const router = express.Router();
  *         content:
  *           application/json:
  *             schema:
- *               type: object
+ *               $ref: "#/components/schemas/VersionsResponse"
  *       401:
  *         description: Unauthorized
  *       500:
  *         description: Failed to fetch versions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.post("/:projectId", async (req, res) => {
   const token = req.headers.authorization;
