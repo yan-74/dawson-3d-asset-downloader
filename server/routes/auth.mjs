@@ -3,14 +3,35 @@ import axios from "axios";
 import crypto from "crypto"
 import cookieParser from "cookie-parser"
 
+/**
+ * Express router for authentication endpoints.
+ * @type {import('express').Router}
+ */
 const router = express.Router()
+/**
+ * HMAC secret for hashing user identifiers (env override supported).
+ * @type {string}
+ */
 // get it from the .env file, otherwise cryptographically generate a HMAC_SECRET
 const HMAC_SECRET = process.env.HMAC_SECRET || tokenGenerate()
+/**
+ * Whether cookies should be marked secure.
+ * @type {boolean}
+ */
 const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true'
 
+/**
+ * In-memory refresh token store keyed by username hash.
+ * @type {Record<string, string>}
+ */
 // TODO: Switch to using mongodb or redis on some kind of local database 
 const tempTokenObj = {}
 
+/**
+ * Compute a stable HMAC hash for a username.
+ * @param {string} username
+ * @returns {string}
+ */
 function computeUsernameHash(username){
   return crypto.createHmac('sha256', HMAC_SECRET)
     .update(username)
@@ -19,6 +40,46 @@ function computeUsernameHash(username){
 
 router.use(cookieParser())
 
+/**
+ * POST /api/v1/auth/me
+ * Authenticate user and return an access token.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/auth/me:
+ *   post:
+ *     summary: Authenticate user
+ *     description: Authenticate with username/password and return an access token.
+ *     tags:
+ *       - Auth
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Access token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/AuthTokenResponse"
+ *       400:
+ *         description: Could not authenticate
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.post('/me', async (req, res) => {
   const username = req.body.username;
   const password = req.body.password;
@@ -57,6 +118,35 @@ router.post('/me', async (req, res) => {
   }
 })
 
+/**
+ * GET /api/v1/auth/refresh
+ * Exchange refresh token for a new access token.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/auth/refresh:
+ *   get:
+ *     summary: Refresh access token
+ *     description: Return a new access token using a refresh cookie.
+ *     tags:
+ *       - Auth
+ *     responses:
+ *       200:
+ *         description: Access token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/AuthTokenResponse"
+ *       500:
+ *         description: Refresh failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.get('/refresh', async (req, res)=>{
   const uid = req.cookies.uid
 
@@ -95,6 +185,29 @@ router.get('/refresh', async (req, res)=>{
 })
 
 // based on https://stackoverflow.com/questions/62246308/how-to-delete-web-application-cookies-in-react-js
+/**
+ * GET /api/v1/auth/logout
+ * Clear auth cookie and log out the user.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/auth/logout:
+ *   get:
+ *     summary: Log out
+ *     description: Clear auth cookie and log out the user.
+ *     tags:
+ *       - Auth
+ *     responses:
+ *       200:
+ *         description: Logged out
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/LogoutResponse"
+ */
 router.get('/logout', async (req, res)=>{
   res.cookie("uid", null, {
     // immediately expire uid
@@ -108,9 +221,10 @@ router.get('/logout', async (req, res)=>{
 })
 
 /**
- * Used to generate random cryptographically secure hmac secret
+ * Used to generate random cryptographically secure HMAC secret.
  * Based on https://stackoverflow.com/questions/8855687/secure-random-token-in-node-js
- * @param {*} length 
+ * @param {number} length
+ * @returns {string}
  */
 function tokenGenerate(length=64) {
     return Buffer.from(crypto.randomBytes(length)).toString('hex');

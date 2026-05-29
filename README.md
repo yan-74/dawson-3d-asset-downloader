@@ -2,14 +2,19 @@
 
 **Team: Yan Chi Ng & Shuyuan Yin**
 
-A tool for the 3D Animation department to filter and download files and student projects from Shotgrid in an organised manner. 
+A tool for the 3D Animation department to filter and download files and student projects from Flow/Shotgrid in an organised manner. 
 
 ## Features
-- Bulk download of all versions per shot/asset
-- Automatic folder structuring
-- Filtering (latest version only, approved versions, etc.) WIP
-- Search functionality for projects and assets WIP
-- Desktop packaging (Electron or Tauri) WIP
+- Project downloads:
+    - Bulk zip downloads with folders structured by student name and file type
+    - Sequential downloads to save each file one-by-one
+- File downloads:
+    - Individual file downloads from the assets view
+    - Multi-select downloads as a named zip or sequential files
+- Filter and sort projects/files by name, creator, upload date, playlist, tags, file type, and more
+- Thumbnail view for projects/assets when preview images are available
+- Electron desktop packaging with installer support
+- Swagger API documentation at `/api/docs`
 
 ## Tech Stack
 
@@ -24,55 +29,55 @@ A tool for the 3D Animation department to filter and download files and student 
 ### Frontend
 - React (Vite)
 
+### Desktop
+- Electron
+
 ## Running the project
 
-### ENV Setup
-- **Before doing anything**, some enviroment variables are required
-- Copy the file `.env.example` from `/server` to the root of the project
-- Configure the environment variables inside the file
-#### Environment Variables
-- `SG_URL`: URL of the Autodesk Flow/Shotgrid site. Leave this as is, unless if the 3D staff decide to move their site.
-- `HMAC_SECRET`: String used in HMAC encryption of username, used for generating UID for authentication.
-- `PORT`: Port on which the server will be hosted on. By default, defaults to 3000.
+### Quick Start (Install the Desktop App)
+1. Run the provided installer `.exe`.
+2. Launch the app from the Start Menu/desktop shortcut.
+3. Sign in with your ShotGrid credentials.
 
-### Developpment 
-#### Installing Node dependencies for frontend and backend
-- From root, run the following command
+### App Setup
+- From the project root, install dependencies:
 ```sh
 npm run setup
 ```
-#### Running just fronted
-- Inside root directory, run
-```sh
-npm run client
-```
-#### Running just backend
-- Inside root directory, run
-```sh
-npm run server
-```
-#### Running both frontend and backend
-- To run both the server and frontend simultaneously during development, the package [concurrently](https://www.npmjs.com/package/concurrently), a tool that executes multiple commands at once, is used. 
-- It is required for commands such as `npm run dev`
-- Inside the root project directory, run the following command to download concurrently:
-```sh
-npm install
-```
-
-- To start the project in development, run the following command
+- Start the app in development (frontend + backend):
 ```sh
 npm run dev
 ```
-
-- To start the project for production, run the following command to build the frontend and start the server
+- Start the app for production (builds frontend, serves via backend):
 ```sh
 npm run start
 ```
 
-## Packaging using Electron
-The project has integration with Electron, allowing it to packaged as an installer
+### Development Commands
+- Run frontend only:
+```sh
+npm run client
+```
+- Run backend only:
+```sh
+npm run server
+```
 
-To package the app, first install dependencies in root of the directory with `npm install`, next build the React frontend with this command
+#### API Documentation (Swagger)
+- Start the backend (via `npm run server` or `npm run dev`).
+- Open Swagger UI in a browser:
+```
+http://localhost:3000/api/docs
+```
+- Raw OpenAPI JSON:
+```
+http://localhost:3000/api/docs.json
+```
+
+## Packaging using Electron
+The project has integration with Electron, allowing it to be packaged as an installer.
+
+To package the app, first install dependencies in root of the directory with `npm install`, then build the React frontend with this command:
 ```sh
 npm run build
 ```
@@ -139,10 +144,10 @@ npm run electron:start
 ```
 
 ## Style and Linting
-- The project uses ESLint to enforce proper syntax and style
-- Prettier is also used along with plugins that allows it to run with eslint, however integration with eslint has been disabled to avoid distractions
-    - To re-enable it, uncomment line 6 and 22 to 25 inside `./client/eslint.config.js`
-- To lint with prettier, run
+- The project uses ESLint to enforce proper syntax and style.
+- Prettier is also used along with plugins that allow it to run with ESLint, however integration with ESLint has been disabled to avoid distractions.
+    - To re-enable it, uncomment line 6 and 22 to 25 inside `./client/eslint.config.js`.
+- To lint with Prettier, run:
 ```sh
 npx prettier . --write
 ```

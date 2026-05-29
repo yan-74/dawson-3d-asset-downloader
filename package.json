@@ -51,18 +51,18 @@
     ],
     "win": {
       "target": [
-          "nsis",
-          "portable"
+        "nsis",
+        "portable"
       ],
       "icon": "client/src/assets/icon.ico"
     },
     "linux": {
       "target": [
-          "deb",
-          "rpm",
-          "snap",
-          "AppImage",
-          "portable"
+        "deb",
+        "rpm",
+        "snap",
+        "AppImage",
+        "portable"
       ],
       "icon": "client/src/assets/icon.png"
     },
