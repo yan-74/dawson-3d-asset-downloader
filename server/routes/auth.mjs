@@ -72,9 +72,13 @@ router.use(cookieParser())
  *         content:
  *           application/json:
  *             schema:
- *               type: object
+ *               $ref: "#/components/schemas/AuthTokenResponse"
  *       400:
  *         description: Could not authenticate
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.post('/me', async (req, res) => {
   const username = req.body.username;
@@ -135,9 +139,13 @@ router.post('/me', async (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: object
+ *               $ref: "#/components/schemas/AuthTokenResponse"
  *       500:
  *         description: Refresh failed
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.get('/refresh', async (req, res)=>{
   const uid = req.cookies.uid
@@ -198,7 +206,7 @@ router.get('/refresh', async (req, res)=>{
  *         content:
  *           application/json:
  *             schema:
- *               type: object
+ *               $ref: "#/components/schemas/LogoutResponse"
  */
 router.get('/logout', async (req, res)=>{
   res.cookie("uid", null, {

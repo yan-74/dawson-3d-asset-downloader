@@ -124,8 +124,16 @@ async function runWithLimit(items, limit, worker) {
  *               format: binary
  *       400:
  *         description: Invalid request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  *       502:
  *         description: Failed to download file
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.get('/download', async (req, res) => {
   try {
@@ -218,6 +226,10 @@ router.get('/download', async (req, res) => {
  *               format: binary
  *       400:
  *         description: No files provided
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.post("/download/zip", async (req, res) => {
   const { files, zipName } = req.body;
@@ -301,9 +313,13 @@ router.post("/download/zip", async (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: object
+ *               $ref: "#/components/schemas/BatchDownloadResponse"
  *       400:
  *         description: Invalid request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.post("/download/batch", async (req, res) => {
   const { files, downloadDir } = req.body;
@@ -373,11 +389,15 @@ router.post("/download/batch", async (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: object
+ *               $ref: "#/components/schemas/CrossReferenceResponse"
  *       401:
  *         description: Unauthorized
  *       500:
  *         description: Failed to run cross-reference
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.post("/:projectId/crossreference", async (req, res) => {
   const token = req.headers.authorization;

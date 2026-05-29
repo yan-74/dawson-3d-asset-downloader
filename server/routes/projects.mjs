@@ -78,11 +78,15 @@ async function runWithLimit(items, limit, worker) {
  *         content:
  *           application/json:
  *             schema:
- *               type: object
+ *               $ref: "#/components/schemas/ProjectListResponse"
  *       401:
  *         description: Unauthorized
  *       500:
  *         description: Failed to fetch projects
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.post("/", async (req, res) => {
   const token = req.headers.authorization;
@@ -140,10 +144,18 @@ router.post("/", async (req, res) => {
  *               format: binary
  *       404:
  *         description: No downloadable files found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  *       401:
  *         description: Unauthorized
  *       500:
  *         description: Failed to download projects
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
  */
 router.post("/:projectId/download", async (req, res) => {
   const token = req.headers.authorization;
