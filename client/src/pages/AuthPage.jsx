@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import "./AuthPage.css";
 
+// Login form for Autodesk/ShotGrid access.
 function AuthenticateAutodesk({ token, setToken }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -10,7 +11,7 @@ function AuthenticateAutodesk({ token, setToken }) {
   const [emailError, setEmailError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  //true only when email+password are filled & not already submitting (disables submit button)
+  // Enable submit only when credentials are present and not already submitting.
   const canSubmit = useMemo(() => {
     return email.trim().length > 0 && password.length > 0 && !isSubmitting;
   }, [email, password, isSubmitting]);

@@ -6,6 +6,7 @@ import Logout from "./Logout.jsx";
 import "./FilesPage.css";
 import "./Modal.css";
 
+// Map file metadata to searchable/sortable text fields.
 function getFileFieldText(file, field) {
 	switch (field) {
 		case "filename":
@@ -23,6 +24,7 @@ function getFileFieldText(file, field) {
 	}
 }
 
+// Sort files by the selected column and direction.
 function sortFiles(files, sortKey, sortDir) {
 	if (!sortKey) return files;
 	//dir is 1 for ascending, -1 for descending
@@ -49,6 +51,7 @@ function sortFiles(files, sortKey, sortDir) {
 	});
 }
 
+// Page that fetches project files and guards access with auth.
 function FilesPage({ token, setTokenAndResetProjects }) {
     const { projectId } = useParams();
     const [listOfFiles, setListOfFiles] = useState([]);
@@ -104,6 +107,7 @@ function FilesPage({ token, setTokenAndResetProjects }) {
 	);
 }
 
+// Build a proxy download URL for direct file download.
 function buildDownloadHref(file) {
 	const url = file?.url;
 	if (!url) return null;
@@ -130,6 +134,7 @@ function getFileExtension(filename) {
 	return clean.slice(lastDotIndex + 1).toLowerCase();
 }
 
+// Merge ShotGrid versions with extra attachments, de-duplicated by id.
 function mergeFiles(listOfFiles, listOfExtraFiles) {
 	const files = Array.isArray(listOfFiles) ? listOfFiles : [];
 	const extraFiles = Array.isArray(listOfExtraFiles) ? listOfExtraFiles : [];
@@ -149,7 +154,7 @@ function mergeFiles(listOfFiles, listOfExtraFiles) {
 	return merged;
 }
 
-//Download Modal - combine zip & sequential downloads because it's one menu with both options
+// Download modal combines zip and sequential download options.
 
 function DownloadFiles({ selectedFiles, token, onClose}){
 	//set in input field by user
@@ -280,6 +285,7 @@ function DownloadFiles({ selectedFiles, token, onClose}){
 	);
 }
 
+// File list/thumbnail view with filtering, sorting, and selection.
 function DisplayAllFiles({ listOfFiles, token, listOfExtraFiles }) {
 	//Add use memo to avoid recomputing the combined list on every render, only when the inputs change
 	const combinedFiles = useMemo(

@@ -6,6 +6,7 @@ import "./ProjectsPage.css";
 import "./Modal.css";
 import Logout from "./Logout.jsx";
 
+// Normalize labels for file-system safe zip names.
 function sanitizeZipLabel(input) {
 	const raw = String(input ?? "").trim();
 	if (!raw) return "download";
@@ -17,6 +18,7 @@ function sanitizeZipLabel(input) {
 	return cleaned || "download";
 }
 
+// Extract normalized text for search/sort fields.
 function getProjectFieldText(project, field) {
 	switch (field) {
 		case "name":
@@ -44,6 +46,7 @@ function getProjectCreatedAtTime(project) {
 	return Number.isNaN(time) ? 0 : time;
 }
 
+// Sort projects by selected column and direction.
 function sortProjects(projects, sortKey, sortDir) {
 	if (!sortKey) return projects;
 	//dir is 1 for ascending, -1 for descending
@@ -92,6 +95,7 @@ function formatCreatorName(createdByData) {
 	return creatorName || "Unknown creator";
 }
 
+// Top-level page that fetches project data and gates auth.
 function ProjectsPage({ token, setTokenAndResetProjects, listOfProjects, setListOfProjects }) {
 	useEffect(() => {
 		if (!token) return;
@@ -131,6 +135,7 @@ function ProjectsPage({ token, setTokenAndResetProjects, listOfProjects, setList
 	);
 }
 
+// Modal to choose between zip or sequential downloads.
 function DownloadOptionsModal({ projects, token, onClose }) {
 	const [downloadMode, setDownloadMode] = useState("zip"); // 'zip' | 'sequential'
 	const [isDownloading, setIsDownloading] = useState(false);
@@ -270,6 +275,7 @@ function DownloadOptionsModal({ projects, token, onClose }) {
 	);
 }
 
+// Project list/thumbnail view with filtering, sorting, and selection.
 function DisplayAllProjects({ listOfProjects, token }) {
 	const [selectedProjectKeys, setSelectedProjectKeys] = useState(() => new Set());
 	const [searchText, setSearchText] = useState("");
