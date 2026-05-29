@@ -8,10 +8,22 @@ import cookieParser from "cookie-parser"
  * @type {import('express').Router}
  */
 const router = express.Router()
+/**
+ * HMAC secret for hashing user identifiers (env override supported).
+ * @type {string}
+ */
 // get it from the .env file, otherwise cryptographically generate a HMAC_SECRET
 const HMAC_SECRET = process.env.HMAC_SECRET || tokenGenerate()
+/**
+ * Whether cookies should be marked secure.
+ * @type {boolean}
+ */
 const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true'
 
+/**
+ * In-memory refresh token store keyed by username hash.
+ * @type {Record<string, string>}
+ */
 // TODO: Switch to using mongodb or redis on some kind of local database 
 const tempTokenObj = {}
 
