@@ -3,6 +3,10 @@ import axios from "axios";
 import crypto from "crypto"
 import cookieParser from "cookie-parser"
 
+/**
+ * Express router for authentication endpoints.
+ * @type {import('express').Router}
+ */
 const router = express.Router()
 // get it from the .env file, otherwise cryptographically generate a HMAC_SECRET
 const HMAC_SECRET = process.env.HMAC_SECRET || tokenGenerate()
@@ -11,6 +15,11 @@ const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true'
 // TODO: Switch to using mongodb or redis on some kind of local database 
 const tempTokenObj = {}
 
+/**
+ * Compute a stable HMAC hash for a username.
+ * @param {string} username
+ * @returns {string}
+ */
 function computeUsernameHash(username){
   return crypto.createHmac('sha256', HMAC_SECRET)
     .update(username)
@@ -19,6 +28,13 @@ function computeUsernameHash(username){
 
 router.use(cookieParser())
 
+/**
+ * POST /api/v1/auth/me
+ * Authenticate user and return an access token.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
 router.post('/me', async (req, res) => {
   const username = req.body.username;
   const password = req.body.password;
@@ -57,6 +73,13 @@ router.post('/me', async (req, res) => {
   }
 })
 
+/**
+ * GET /api/v1/auth/refresh
+ * Exchange refresh token for a new access token.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
 router.get('/refresh', async (req, res)=>{
   const uid = req.cookies.uid
 
@@ -95,6 +118,13 @@ router.get('/refresh', async (req, res)=>{
 })
 
 // based on https://stackoverflow.com/questions/62246308/how-to-delete-web-application-cookies-in-react-js
+/**
+ * GET /api/v1/auth/logout
+ * Clear auth cookie and log out the user.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
 router.get('/logout', async (req, res)=>{
   res.cookie("uid", null, {
     // immediately expire uid
@@ -108,9 +138,10 @@ router.get('/logout', async (req, res)=>{
 })
 
 /**
- * Used to generate random cryptographically secure hmac secret
+ * Used to generate random cryptographically secure HMAC secret.
  * Based on https://stackoverflow.com/questions/8855687/secure-random-token-in-node-js
- * @param {*} length 
+ * @param {number} length
+ * @returns {string}
  */
 function tokenGenerate(length=64) {
     return Buffer.from(crypto.randomBytes(length)).toString('hex');
