@@ -60,6 +60,9 @@ async function runWithLimit(items, limit, worker) {
 /**
  * POST /api/v1/projects
  * List projects with basic metadata.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
  */
 router.post("/", async (req, res) => {
   const token = req.headers.authorization;
@@ -80,6 +83,9 @@ router.post("/", async (req, res) => {
  * POST /api/v1/projects/:projectId/download
  * Stream a zip containing project versions and attachments.
  * Body: { projectName: string }
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
  */
 router.post("/:projectId/download", async (req, res) => {
   const token = req.headers.authorization;
