@@ -1,8 +1,49 @@
 import express from "express";
 import { sgRequest } from "../utils/apiClient.mjs";
 
+/**
+ * Express router for version listing endpoints.
+ * @type {import('express').Router}
+ */
 const router = express.Router();
 
+/**
+ * POST /api/v1/versions/:projectId
+ * Return project versions with movie metadata and thumbnail info.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/versions/{projectId}:
+ *   post:
+ *     summary: List project versions
+ *     description: Returns version metadata for a project.
+ *     tags:
+ *       - Versions
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Version list
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/VersionsResponse"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to fetch versions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.post("/:projectId", async (req, res) => {
   const token = req.headers.authorization;
 
@@ -12,7 +53,8 @@ router.post("/:projectId", async (req, res) => {
 
     const versions = await sgRequest(token, "/entity/versions/_search", {
       filters,
-      fields: ["code", "sg_uploaded_movie", "entity", "sg_task", "user"],
+      //ADD "image" to fields to get thumbnail urls
+      fields: ["code", "sg_uploaded_movie", "user", "playlists", "tags", "image"],
       page: {"size":500, "number":1},
       sort: ["code"]
     });
@@ -27,10 +69,10 @@ router.post("/:projectId", async (req, res) => {
             url: version.attributes.sg_uploaded_movie.url,
             //useful for crosschecking with attachment endpoint
             attachmentId: version.attributes.sg_uploaded_movie.id,
-            //show which asset/task version belongs to, if any
-            entity: version.relationships.entity.data?.name ?? null,
-            task: version.relationships.sg_task.data?.name ?? null,
-            student: version.relationships.user.data?.name ?? null
+            student: version.relationships.user.data?.name ?? null,
+            playlists: (version.relationships.playlists?.data ?? []).map(pl => pl.name),
+  			    tags: (version.relationships.tags?.data ?? []).map(tag => tag.name),
+            image: version.attributes?.image ?? null
         }));
 
     res.json({count: output.length, data: output});
