@@ -27,6 +27,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 // routes to api
 app.use('/api', router)
 
+// Fallback to SPA entry point for client-side routing.
 app.get('/{*path}', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/dist/index.html'))
 })
