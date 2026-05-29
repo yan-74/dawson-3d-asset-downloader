@@ -16,17 +16,16 @@ app.use(compression());
 // `./` instead of `../` because user are expected to run from root
 app.use(express.static(path.join(__dirname, '../client/dist/')))
 
-// routes to api
-app.use('/api', router)
-
-// swagger docs 
-//https://medium.com/@sagiweizmann/express-to-impress-documenting-apis-with-swagger-3744e95c1870
-
+// swagger docs
+// https://medium.com/@sagiweizmann/express-to-impress-documenting-apis-with-swagger-3744e95c1870
 app.get('/api/docs.json', (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   res.send(swaggerSpec);
 });
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// routes to api
+app.use('/api', router)
 
 app.get('/{*path}', (req, res) => {
   res.sendFile(path.join(__dirname, '../client/dist/index.html'))
