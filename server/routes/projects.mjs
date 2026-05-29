@@ -64,6 +64,26 @@ async function runWithLimit(items, limit, worker) {
  * @param {import('express').Response} res
  * @returns {Promise<void>}
  */
+/**
+ * @openapi
+ * /v1/projects:
+ *   post:
+ *     summary: List projects
+ *     description: Returns projects with basic metadata.
+ *     tags:
+ *       - Projects
+ *     responses:
+ *       200:
+ *         description: Project list
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to fetch projects
+ */
 router.post("/", async (req, res) => {
   const token = req.headers.authorization;
 
@@ -86,6 +106,44 @@ router.post("/", async (req, res) => {
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/projects/{projectId}/download:
+ *   post:
+ *     summary: Download project zip
+ *     description: Streams a zip of project versions and attachments.
+ *     tags:
+ *       - Projects
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               projectName:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Zip file stream
+ *         content:
+ *           application/zip:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       404:
+ *         description: No downloadable files found
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to download projects
  */
 router.post("/:projectId/download", async (req, res) => {
   const token = req.headers.authorization;
