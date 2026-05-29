@@ -1,8 +1,49 @@
 import express from "express";
 import { sgRequest } from "../utils/apiClient.mjs";
 
+/**
+ * Express router for version listing endpoints.
+ * @type {import('express').Router}
+ */
 const router = express.Router();
 
+/**
+ * POST /api/v1/versions/:projectId
+ * Return project versions with movie metadata and thumbnail info.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/versions/{projectId}:
+ *   post:
+ *     summary: List project versions
+ *     description: Returns version metadata for a project.
+ *     tags:
+ *       - Versions
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Version list
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/VersionsResponse"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to fetch versions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.post("/:projectId", async (req, res) => {
   const token = req.headers.authorization;
 

@@ -69,6 +69,17 @@ npm run dev
 npm run start
 ```
 
+#### API Documentation (Swagger)
+- Start the backend (via `npm run server` or `npm run dev`).
+- Open Swagger UI in a browser:
+```
+http://localhost:3000/api/docs
+```
+- Raw OpenAPI JSON:
+```
+http://localhost:3000/api/docs.json
+```
+
 ## Packaging using Electron
 The project has integration with Electron, allowing it to packaged as an installer
 

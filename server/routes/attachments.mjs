@@ -6,16 +6,30 @@ import path from "path";
 import { pipeline } from "node:stream/promises";
 import { sgRequest } from "../utils/apiClient.mjs";
 
+/**
+ * Express router for attachment download and cross-reference endpoints.
+ * @type {import('express').Router}
+ */
 const router = express.Router();
 const STREAM_TIMEOUT_MS = 60_000;
 const STREAM_MAX_BYTES = 1024 * 1024 * 1024;
 const ZIP_CONCURRENCY = 3;
 
+/**
+ * Validate that a hostname is an AWS S3 host.
+ * @param {string} hostname
+ * @returns {boolean}
+ */
 function isAllowedS3Host(hostname) {
   const host = String(hostname || '').toLowerCase();
   return host === 'amazonaws.com' || host.endsWith('.amazonaws.com');
 }
 
+/**
+ * Sanitize a download filename for Content-Disposition.
+ * @param {string} name
+ * @returns {string}
+ */
 function sanitizeDownloadName(name) {
   const safe = String(name || 'download')
     .replace(/[\r\n"]/g, '')
@@ -24,6 +38,11 @@ function sanitizeDownloadName(name) {
   return safe || 'download';
 }
 
+/**
+ * Sanitize a zip path segment to avoid traversal and invalid characters.
+ * @param {string} value
+ * @returns {string}
+ */
 function sanitizeZipPart(value) {
   const safe = String(value || '')
     .replace(/\.\.+/g, '_')
@@ -33,11 +52,25 @@ function sanitizeZipPart(value) {
   return safe || 'untitled';
 }
 
+/**
+ * Check that a target path stays within a base directory.
+ * @param {string} baseDir
+ * @param {string} targetPath
+ * @returns {boolean}
+ */
 function isPathWithinBase(baseDir, targetPath) {
   const relative = path.relative(baseDir, targetPath);
   return !!relative && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
+/**
+ * Run async work for a list of items with a fixed concurrency limit.
+ * @template T
+ * @param {T[]} items
+ * @param {number} limit
+ * @param {(item: T) => Promise<void>} worker
+ * @returns {Promise<void>}
+ */
 async function runWithLimit(items, limit, worker) {
   const queue = [...items];
   const workers = Array.from({ length: Math.min(limit, queue.length) }, async () => {
@@ -55,6 +88,53 @@ async function runWithLimit(items, limit, worker) {
 // https://dev.to/devin-rosario/how-to-nodejs-send-file-from-server-to-client-quickly-4267#:~:text=Can%20I%20stream%20a%20file,%23%23%20Additional%20Frequently%20Asked%20Questions
 
 // Usage from frontend: GET /attachments/download?url=<file_url>&filename=<name>
+/**
+ * GET /api/v1/attachments/download
+ * Proxy a single S3 file for download.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/attachments/download:
+ *   get:
+ *     summary: Download attachment
+ *     description: Proxy a single S3 file for download.
+ *     tags:
+ *       - Attachments
+ *     parameters:
+ *       - in: query
+ *         name: url
+ *         required: true
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: filename
+ *         required: false
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: File stream
+ *         content:
+ *           application/octet-stream:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       400:
+ *         description: Invalid request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ *       502:
+ *         description: Failed to download file
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.get('/download', async (req, res) => {
   try {
     const url = String(req.query.url || '');
@@ -101,9 +181,56 @@ router.get('/download', async (req, res) => {
   }
 });
 
-// Flat batch zip for selected files
-// POST /api/v1/attachments/download/zip
-// Body: { files: [{ url, filename }], zipName: string }
+
+/**
+ * POST /api/v1/attachments/download/zip
+ * Stream a zip of selected attachment files.
+ * Body: { files: [{ url, filename }], zipName: string }
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/attachments/download/zip:
+ *   post:
+ *     summary: Download zip of attachments
+ *     description: Streams a zip archive of selected files.
+ *     tags:
+ *       - Attachments
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               zipName:
+ *                 type: string
+ *               files:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     url:
+ *                       type: string
+ *                     filename:
+ *                       type: string
+ *     responses:
+ *       200:
+ *         description: Zip file stream
+ *         content:
+ *           application/zip:
+ *             schema:
+ *               type: string
+ *               format: binary
+ *       400:
+ *         description: No files provided
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.post("/download/zip", async (req, res) => {
   const { files, zipName } = req.body;
 
@@ -145,9 +272,55 @@ router.post("/download/zip", async (req, res) => {
   await archive.finalize();
 });
 
-// Sequential individual downloads for selected files to specified directory
-// POST /api/v1/attachments/download/batch
-// Body: { files: [{ url, filename }], downloadDir: string }
+
+/**
+ * POST /api/v1/attachments/download/batch
+ * Download selected files to a server-side directory sequentially.
+ * Body: { files: [{ url, filename }], downloadDir: string }
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/attachments/download/batch:
+ *   post:
+ *     summary: Download attachments to server
+ *     description: Downloads selected files into a server directory.
+ *     tags:
+ *       - Attachments
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               downloadDir:
+ *                 type: string
+ *               files:
+ *                 type: array
+ *                 items:
+ *                   type: object
+ *                   properties:
+ *                     url:
+ *                       type: string
+ *                     filename:
+ *                       type: string
+ *     responses:
+ *       200:
+ *         description: Batch download results
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/BatchDownloadResponse"
+ *       400:
+ *         description: Invalid request
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.post("/download/batch", async (req, res) => {
   const { files, downloadDir } = req.body;
 
@@ -189,6 +362,43 @@ router.post("/download/batch", async (req, res) => {
 });
 
 // Cross-reference attachments vs versions
+/**
+ * POST /api/v1/attachments/:projectId/crossreference
+ * Compare attachments with version movies and return missing files.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/attachments/{projectId}/crossreference:
+ *   post:
+ *     summary: Cross-reference attachments
+ *     description: Compare attachments with version movies and return missing files.
+ *     tags:
+ *       - Attachments
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Cross-reference results
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/CrossReferenceResponse"
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to run cross-reference
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/ErrorResponse"
+ */
 router.post("/:projectId/crossreference", async (req, res) => {
   const token = req.headers.authorization;
 
