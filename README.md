@@ -2,14 +2,19 @@
 
 **Team: Yan Chi Ng & Shuyuan Yin**
 
-A tool for the 3D Animation department to filter and download files and student projects from Shotgrid in an organised manner. 
+A tool for the 3D Animation department to filter and download files and student projects from Flow/Shotgrid in an organised manner. 
 
 ## Features
-- Bulk download of all versions per shot/asset
-- Automatic folder structuring
-- Filtering (latest version only, approved versions, etc.) WIP
-- Search functionality for projects and assets WIP
-- Desktop packaging (Electron or Tauri) WIP
+- Project downloads:
+    - Bulk zip downloads with folders structured by student name and file type
+    - Sequential downloads to save each file one-by-one
+- File downloads:
+    - Individual file downloads from the assets view
+    - Multi-select downloads as a named zip or sequential files
+- Filter and sort projects/files by name, creator, upload date, playlist, tags, file type, and more
+- Thumbnail view for projects/assets when preview images are available
+- Electron desktop packaging with installer support
+- Swagger API documentation at `/api/docs`
 
 ## Tech Stack
 
