@@ -10,6 +10,9 @@ const router = express.Router();
 /**
  * POST /api/v1/versions/:projectId
  * Return project versions with movie metadata and thumbnail info.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @returns {Promise<void>}
  */
 router.post("/:projectId", async (req, res) => {
   const token = req.headers.authorization;
