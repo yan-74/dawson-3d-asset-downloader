@@ -14,6 +14,32 @@ const router = express.Router();
  * @param {import('express').Response} res
  * @returns {Promise<void>}
  */
+/**
+ * @openapi
+ * /v1/versions/{projectId}:
+ *   post:
+ *     summary: List project versions
+ *     description: Returns version metadata for a project.
+ *     tags:
+ *       - Versions
+ *     parameters:
+ *       - in: path
+ *         name: projectId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Version list
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *       401:
+ *         description: Unauthorized
+ *       500:
+ *         description: Failed to fetch versions
+ */
 router.post("/:projectId", async (req, res) => {
   const token = req.headers.authorization;
 
