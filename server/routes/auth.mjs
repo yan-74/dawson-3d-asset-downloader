@@ -47,6 +47,35 @@ router.use(cookieParser())
  * @param {import('express').Response} res
  * @returns {Promise<void>}
  */
+/**
+ * @openapi
+ * /v1/auth/me:
+ *   post:
+ *     summary: Authenticate user
+ *     description: Authenticate with username/password and return an access token.
+ *     tags:
+ *       - Auth
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               username:
+ *                 type: string
+ *               password:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Access token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *       400:
+ *         description: Could not authenticate
+ */
 router.post('/me', async (req, res) => {
   const username = req.body.username;
   const password = req.body.password;
@@ -92,6 +121,24 @@ router.post('/me', async (req, res) => {
  * @param {import('express').Response} res
  * @returns {Promise<void>}
  */
+/**
+ * @openapi
+ * /v1/auth/refresh:
+ *   get:
+ *     summary: Refresh access token
+ *     description: Return a new access token using a refresh cookie.
+ *     tags:
+ *       - Auth
+ *     responses:
+ *       200:
+ *         description: Access token
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *       500:
+ *         description: Refresh failed
+ */
 router.get('/refresh', async (req, res)=>{
   const uid = req.cookies.uid
 
@@ -136,6 +183,22 @@ router.get('/refresh', async (req, res)=>{
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @returns {Promise<void>}
+ */
+/**
+ * @openapi
+ * /v1/auth/logout:
+ *   get:
+ *     summary: Log out
+ *     description: Clear auth cookie and log out the user.
+ *     tags:
+ *       - Auth
+ *     responses:
+ *       200:
+ *         description: Logged out
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
  */
 router.get('/logout', async (req, res)=>{
   res.cookie("uid", null, {
